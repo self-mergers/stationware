@@ -13,7 +13,6 @@ entities:
     - type: MetaData
     - type: Transform
     - type: Map
-    - type: PhysicsMap
     - type: Broadphase
     - type: OccluderTree
   - uid: 2
@@ -133,6 +132,8 @@ entities:
         chunkSize: 4
       type: GridAtmosphere
     - type: GasTileOverlay
+    - id: Stationware
+      type: BecomesStation
 - proto: AlwaysPoweredWallLight
   entities:
   - uid: 96

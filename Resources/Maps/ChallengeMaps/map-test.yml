@@ -82,7 +82,6 @@ entities:
   - type: Transform
   - index: 2
     type: Map
-  - type: PhysicsMap
   - type: Broadphase
   - type: OccluderTree
 - uid: 2

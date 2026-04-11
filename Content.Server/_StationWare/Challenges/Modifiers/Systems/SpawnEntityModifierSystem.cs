@@ -1,4 +1,5 @@
-﻿using System.Linq;
+using System.Linq;
+using System.Numerics;
 using Content.Server._StationWare.Challenges.Modifiers.Components;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Physics;
@@ -17,6 +18,7 @@ public sealed class SpawnEntityModifierSystem : EntitySystem
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly AtmosphereSystem _atmosphere = default!;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -77,17 +79,17 @@ public sealed class SpawnEntityModifierSystem : EntitySystem
         for (var i = 0; i < 10; i++)
         {
             var randomX = _random.Next((int) gridBounds.Left, (int) gridBounds.Right);
-            var randomY = _random.Next((int) gridBounds.Bottom, (int)gridBounds.Top);
+            var randomY = _random.Next((int) gridBounds.Bottom, (int) gridBounds.Top);
             var tile = new Vector2i(randomX, randomY);
 
             // no air-blocked areas.
-            if (_atmosphere.IsTileSpace(grid, xform.MapUid, tile, mapGridComp: mapGridComp) ||
+            if (_atmosphere.IsTileSpace(grid, xform.MapUid, tile) ||
                 _atmosphere.IsTileAirBlocked(grid, tile, mapGridComp: mapGridComp))
             {
                 continue;
             }
 
-            // don't spawn inside of solid objects
+            // don't spawn inside solid objects
             var physQuery = GetEntityQuery<PhysicsComponent>();
             var markerQuery = GetEntityQuery<SpawnBlockMarkerComponent>();
             var valid = true;
@@ -101,6 +103,7 @@ public sealed class SpawnEntityModifierSystem : EntitySystem
 
                 if (!physQuery.TryGetComponent(ent, out var body))
                     continue;
+
                 if (body.BodyType != BodyType.Static ||
                     !body.Hard ||
                     (body.CollisionLayer & (int) CollisionGroup.Impassable) == 0)
@@ -109,11 +112,13 @@ public sealed class SpawnEntityModifierSystem : EntitySystem
                 valid = false;
                 break;
             }
+
             if (!valid)
                 continue;
 
             return mapGridComp.GridTileToLocal(tile);
         }
+
         return xform.Coordinates;
     }
 
@@ -127,14 +132,15 @@ public sealed class SpawnEntityModifierSystem : EntitySystem
     {
         base.Update(frameTime);
 
-        var enumerator = EntityQueryEnumerator<RepeatSpawnEntityModifierComponent, SpawnEntityModifierComponent,
-                StationWareChallengeComponent>();
+        var enumerator = EntityQueryEnumerator<RepeatSpawnEntityModifierComponent, SpawnEntityModifierComponent, StationWareChallengeComponent>();
         while (enumerator.MoveNext(out var uid, out var timer, out var spawn, out var challenge))
         {
             if (!timer.Started)
                 continue;
+
             if (_timing.CurTime < timer.NextSpawn)
                 continue;
+
             timer.NextSpawn = _timing.CurTime + timer.Interval;
             SpawnEntities(spawn, challenge.Completions.Count);
         }

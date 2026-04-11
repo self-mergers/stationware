@@ -155,8 +155,6 @@ entities:
     fixedRotation: False
     bodyType: Dynamic
     type: Physics
-  - id: Empty
-    type: BecomesStation
   - type: OccluderTree
   - type: Shuttle
   - nextUpdate: 3089.5508143
@@ -1709,7 +1707,6 @@ entities:
   - type: Transform
   - index: 2
     type: Map
-  - type: PhysicsMap
   - type: Broadphase
   - type: OccluderTree
 - uid: 2
@@ -5764,8 +5761,7 @@ entities:
 - uid: 666
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -12.5,-4.5
+  - pos: -12.5,-4.5
     parent: 0
     type: Transform
 - uid: 667
@@ -5827,239 +5823,205 @@ entities:
 - uid: 675
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -12.5,2.5
+  - pos: -12.5,2.5
     parent: 0
     type: Transform
 - uid: 676
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -13.5,2.5
+  - pos: -13.5,2.5
     parent: 0
     type: Transform
 - uid: 677
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -14.5,2.5
+  - pos: -14.5,2.5
     parent: 0
     type: Transform
 - uid: 678
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -15.5,2.5
+  - pos: -15.5,2.5
     parent: 0
     type: Transform
 - uid: 679
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -16.5,2.5
+  - pos: -16.5,2.5
     parent: 0
     type: Transform
 - uid: 680
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -17.5,2.5
+  - pos: -17.5,2.5
     parent: 0
     type: Transform
 - uid: 681
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -18.5,2.5
+  - pos: -18.5,2.5
     parent: 0
     type: Transform
 - uid: 682
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -13.5,-4.5
+  - pos: -13.5,-4.5
     parent: 0
     type: Transform
 - uid: 683
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -14.5,-4.5
+  - pos: -14.5,-4.5
     parent: 0
     type: Transform
 - uid: 684
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -15.5,-4.5
+  - pos: -15.5,-4.5
     parent: 0
     type: Transform
 - uid: 685
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -16.5,-4.5
+  - pos: -16.5,-4.5
     parent: 0
     type: Transform
 - uid: 686
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -17.5,-4.5
+  - pos: -17.5,-4.5
     parent: 0
     type: Transform
 - uid: 687
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -17.5,-6.5
+  - pos: -17.5,-6.5
     parent: 0
     type: Transform
 - uid: 688
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -17.5,-7.5
+  - pos: -17.5,-7.5
     parent: 0
     type: Transform
 - uid: 689
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -16.5,-11.5
+  - pos: -16.5,-11.5
     parent: 0
     type: Transform
 - uid: 690
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -14.5,-12.5
+  - pos: -14.5,-12.5
     parent: 0
     type: Transform
 - uid: 691
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -6.5,-15.5
+  - pos: -6.5,-15.5
     parent: 0
     type: Transform
 - uid: 692
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -7.5,-15.5
+  - pos: -7.5,-15.5
     parent: 0
     type: Transform
 - uid: 693
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -6.5,-12.5
+  - pos: -6.5,-12.5
     parent: 0
     type: Transform
 - uid: 694
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -5.5,-13.5
+  - pos: -5.5,-13.5
     parent: 0
     type: Transform
 - uid: 695
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 5.5,-13.5
+  - pos: 5.5,-13.5
     parent: 0
     type: Transform
 - uid: 696
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 6.5,-12.5
+  - pos: 6.5,-12.5
     parent: 0
     type: Transform
 - uid: 697
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 6.5,-13.5
+  - pos: 6.5,-13.5
     parent: 0
     type: Transform
 - uid: 698
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -6.5,-13.5
+  - pos: -6.5,-13.5
     parent: 0
     type: Transform
 - uid: 699
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -5.5,11.5
+  - pos: -5.5,11.5
     parent: 0
     type: Transform
 - uid: 700
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -4.5,11.5
+  - pos: -4.5,11.5
     parent: 0
     type: Transform
 - uid: 701
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: -3.5,11.5
+  - pos: -3.5,11.5
     parent: 0
     type: Transform
 - uid: 702
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 3.5,11.5
+  - pos: 3.5,11.5
     parent: 0
     type: Transform
 - uid: 703
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 4.5,11.5
+  - pos: 4.5,11.5
     parent: 0
     type: Transform
 - uid: 704
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 12.5,8.5
+  - pos: 12.5,8.5
     parent: 0
     type: Transform
 - uid: 705
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 12.5,7.5
+  - pos: 12.5,7.5
     parent: 0
     type: Transform
 - uid: 706
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 12.5,9.5
+  - pos: 12.5,9.5
     parent: 0
     type: Transform
 - uid: 707
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 12.5,10.5
+  - pos: 12.5,10.5
     parent: 0
     type: Transform
 - uid: 708
   type: AsteroidRock
   components:
-  - rot: -1.5707963267948966 rad
-    pos: 11.5,10.5
+  - pos: 11.5,10.5
     parent: 0
     type: Transform
 - uid: 709
@@ -9729,7 +9691,6 @@ entities:
       Forward: []
       Off: []
     type: SignalReceiver
-  - type: ActiveConveyor
 - uid: 1297
   type: SWConveyorBelt
   components:
@@ -9916,7 +9877,6 @@ entities:
       Forward: []
       Off: []
     type: SignalReceiver
-  - type: ActiveConveyor
 - uid: 1313
   type: SWConveyorBelt
   components:
@@ -10109,7 +10069,6 @@ entities:
       Forward: []
       Off: []
     type: SignalReceiver
-  - type: ActiveConveyor
 - uid: 1329
   type: SWConveyorBelt
   components:
@@ -10338,7 +10297,6 @@ entities:
       Forward: []
       Off: []
     type: SignalReceiver
-  - type: ActiveConveyor
 - uid: 1348
   type: SWConveyorBelt
   components:
@@ -10613,7 +10571,6 @@ entities:
       Forward: []
       Off: []
     type: SignalReceiver
-  - type: ActiveConveyor
 - uid: 1371
   type: SWConveyorBelt
   components:
@@ -10824,7 +10781,6 @@ entities:
       Forward: []
       Off: []
     type: SignalReceiver
-  - type: ActiveConveyor
 - uid: 1390
   type: SWConveyorBelt
   components:

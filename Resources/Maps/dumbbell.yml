@@ -1193,7 +1193,6 @@ entities:
   - type: Transform
   - index: 3
     type: Map
-  - type: PhysicsMap
   - type: Broadphase
   - type: OccluderTree
 - uid: 2

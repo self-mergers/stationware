@@ -7,7 +7,7 @@ using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototy
 namespace Content.Server._StationWare.Challenges;
 
 [RegisterComponent]
-public sealed class StationWareChallengeComponent : Component
+public sealed partial class StationWareChallengeComponent : Component
 {
     /// <summary>
     /// Whether or not the default case for the challenge is winning

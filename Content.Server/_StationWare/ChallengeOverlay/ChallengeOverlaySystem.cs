@@ -1,4 +1,4 @@
-﻿using Content.Shared._StationWare.ChallengeOverlay;
+using Content.Shared._StationWare.ChallengeOverlay;
 using Robust.Server.Player;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -15,7 +15,7 @@ public sealed class ChallengeOverlaySystem : SharedChallengeOverlaySystem
             BroadcastText(text, shown, textColor, session);
     }
 
-    public void BroadcastText(string text, bool shown, Color textColor, IPlayerSession? session = null)
+    public void BroadcastText(string text, bool shown, Color textColor, ICommonSession? session = null)
     {
         var filter = Filter.Empty();
 

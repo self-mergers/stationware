@@ -1,4 +1,5 @@
-﻿using Content.Client._StationWare.Points;
+using System.Numerics;
+using Content.Client._StationWare.Points;
 using Content.Shared._StationWare.Points;
 using Robust.Client.Graphics;
 using Robust.Client.Player;
@@ -10,6 +11,8 @@ namespace Content.Client._StationWare.ChallengeOverlay;
 
 internal sealed class ChallengeOverlay : Overlay
 {
+    private static readonly ProtoId<ShaderPrototype> UnshadedShader = "unshaded";
+
     private readonly IPlayerManager _playerMgr;
     private readonly IEyeManager _eyeManager;
 
@@ -27,7 +30,7 @@ internal sealed class ChallengeOverlay : Overlay
         _point = entity.System<PointSystem>();
 
         ZIndex = 200;
-        _shader = proto.Index<ShaderPrototype>("unshaded").Instance();
+        _shader = proto.Index(UnshadedShader).Instance();
         _smallFont = new VectorFont(resourceCache.GetResource<FontResource>("/Fonts/warioware-inc/warioware-inc.ttf"), 6);
         _font = new VectorFont(resourceCache.GetResource<FontResource>("/Fonts/warioware-inc/warioware-inc.ttf"), 10);
     }
@@ -70,7 +73,7 @@ internal sealed class ChallengeOverlay : Overlay
 
         // update the point count
         var local = _playerMgr.LocalPlayer?.UserId;
-        PointManagerComponent? manager = null;
+        StationWarePointManagerComponent? manager = null;
         if (local != null && _point.TryGetPointManager(ref manager))
         {
             var points = _point.GetPoints(local, manager);

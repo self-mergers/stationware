@@ -79,7 +79,11 @@ public sealed class TetherGunSystem : SharedTetherGunSystem
         }
         else
         {
-            coords = TransformSystem.ToCoordinates(_mapSystem.GetMap(mouseWorldPos.MapId), mouseWorldPos);
+            // Temporary maps can disappear between eye-space conversion and the input tick.
+            if (!_mapSystem.TryGetMap(mouseWorldPos.MapId, out var mapUid))
+                return;
+
+            coords = TransformSystem.ToCoordinates(mapUid.Value, mouseWorldPos);
         }
 
         const float bufferDistance = 0.1f;

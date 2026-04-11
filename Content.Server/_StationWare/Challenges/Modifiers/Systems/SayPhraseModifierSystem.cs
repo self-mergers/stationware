@@ -1,6 +1,7 @@
-﻿using System.Text.RegularExpressions;
 using Content.Server._StationWare.Challenges.Modifiers.Components;
 using Content.Server.Chat.Systems;
+
+using Content.Shared.Chat;
 
 namespace Content.Server._StationWare.Challenges.Modifiers.Systems;
 
@@ -36,9 +37,11 @@ public sealed class SayPhraseModifierSystem : EntitySystem
 
         var modifiedSpeech = args.Message.ToLower();
         var target = modifier.Phrase.ToLower();
-        var contains = Regex.IsMatch(modifiedSpeech, "(?=.*("+target+"))");
+        var contains = modifiedSpeech.Contains(target, StringComparison.Ordinal);
+
         if (!contains && !modifier.WrongPhraseFail)
             return;
+
         _stationWareChallenge.SetPlayerChallengeState(uid, component.Challenge, contains);
     }
 }

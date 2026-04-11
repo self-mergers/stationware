@@ -31,9 +31,9 @@ public sealed class EquipClothingModifierSystem : EntitySystem
         foreach (var player in args.Players.Take(playerAmount))
         {
             var xform = Transform(player);
-            if (!TryComp<InventoryComponent>(player, out var inventory))
+            if (!TryComp<InventoryComponent>(player, out var inventory) ||
+                !_inventory.TryGetSlots(player, out var slots))
                 continue;
-            var slots = _inventory.GetSlots(player, inventory);
             var spawns = EntitySpawnCollection.GetSpawns(component.Spawns, _random);
             foreach (var spawn in spawns)
             {

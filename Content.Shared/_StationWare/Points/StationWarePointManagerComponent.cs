@@ -12,7 +12,7 @@ namespace Content.Shared._StationWare.Points;
 /// No i don't give a shit
 /// </remarks>
 [RegisterComponent, NetworkedComponent]
-public sealed partial class PointManagerComponent : Component
+public sealed partial class StationWarePointManagerComponent : Component
 {
     /// <summary>
     /// All of the points for the players
@@ -22,11 +22,11 @@ public sealed partial class PointManagerComponent : Component
 }
 
 [Serializable, NetSerializable]
-public sealed class PointManagerComponentState : ComponentState
+public sealed class StationWarePointManagerComponentState : ComponentState
 {
     public readonly Dictionary<NetUserId, PointInfo> Points;
 
-    public PointManagerComponentState(Dictionary<NetUserId, PointInfo> points)
+    public StationWarePointManagerComponentState(Dictionary<NetUserId, PointInfo> points)
     {
         Points = points;
     }

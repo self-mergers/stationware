@@ -8,7 +8,6 @@ namespace Content.Server._StationWare.Challenges.Modifiers.Systems;
 
 public sealed class WinningMarkerModifierSystem : EntitySystem
 {
-    [Dependency] private readonly IComponentFactory _componentFactory = default!;
     [Dependency] private readonly TransformSystem _transform = default!;
     [Dependency] private readonly StationWareChallengeSystem _stationWareChallenge = default!;
 
@@ -28,10 +27,8 @@ public sealed class WinningMarkerModifierSystem : EntitySystem
         var toSelect = Math.Min(args.Players.Count, component.Amount);
         foreach (var player in args.Players.Take(toSelect))
         {
-            var winning = _componentFactory.GetComponent<WinningMarkerComponent>();
+            var winning = AddComp<WinningMarkerComponent>(player);
             winning.Challenge = uid;
-            winning.Owner = player;
-            EntityManager.AddComponent(player, winning);
         }
     }
 
@@ -80,10 +77,8 @@ public sealed class WinningMarkerModifierSystem : EntitySystem
         if (HasComp<WinningMarkerComponent>(user))
             return;
 
-        var winning = _componentFactory.GetComponent<WinningMarkerComponent>();
+        var winning = AddComp<WinningMarkerComponent>(user);
         winning.Challenge = component.Challenge;
-        winning.Owner = user;
-        EntityManager.AddComponent(user, winning);
         RemComp(uid, component);
 
     }

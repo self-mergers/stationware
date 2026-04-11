@@ -1,4 +1,4 @@
-﻿using Content.Shared.Spawners.Components;
+using TimedDespawnComponent = Robust.Shared.Spawners.TimedDespawnComponent;
 
 namespace Content.Server._StationWare.Challenges;
 
@@ -16,9 +16,8 @@ public sealed partial class StationWareChallengeSystem
         {
             if (challengeEffect.Challenge != ev.Challenge)
                 continue;
+
             EnsureComp<TimedDespawnComponent>(ent).Lifetime = challengeEffect.DisappearDelay;
         }
     }
 }
-
-

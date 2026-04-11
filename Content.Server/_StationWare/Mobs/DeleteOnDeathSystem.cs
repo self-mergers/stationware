@@ -1,5 +1,5 @@
-using Content.Server.Body.Components;
 using Content.Shared.CCVar;
+using Content.Shared.Gibbing;
 using Content.Shared.Mobs;
 using Robust.Shared.Configuration;
 
@@ -33,12 +33,12 @@ public sealed class DeleteOnDeathSystem : EntitySystem
         QueueDel(ev.Target);
     }
 
-    private void OnBeingGibbed(BeingGibbedEvent ev)
+    private void OnBeingGibbed(ref BeingGibbedEvent ev)
     {
         if (!_enabled)
             return;
 
-        foreach (var part in ev.GibbedParts)
+        foreach (var part in ev.Giblets)
         {
             if (!Deleted(part) && !Terminating(part))
                 QueueDel(part);

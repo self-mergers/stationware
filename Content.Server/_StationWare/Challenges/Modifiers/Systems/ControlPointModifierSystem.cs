@@ -17,13 +17,15 @@ public sealed class ControlPointModifierSystem : EntitySystem
 
     private void OnBeforeChallengeEnd(EntityUid uid, ControlPointModifierComponent component, ref BeforeChallengeEndEvent args)
     {
-        foreach (var (_, body) in EntityQuery<ControlPointComponent, PhysicsComponent>())
+        var query = EntityQueryEnumerator<ControlPointComponent, PhysicsComponent>();
+        while (query.MoveNext(out var point, out _, out var body))
         {
-            foreach (var contact in _physics.GetContactingEntities(body))
+            foreach (var contact in _physics.GetContactingEntities(point, body))
             {
                 var ent = contact;
                 if (!args.Players.Contains(ent))
                     continue;
+
                 _stationWareChallenge.SetPlayerChallengeState(ent, uid, true, args.Component);
             }
         }

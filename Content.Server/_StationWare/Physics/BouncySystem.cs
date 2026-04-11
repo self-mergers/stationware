@@ -24,7 +24,7 @@ public sealed class BouncySystem : EntitySystem
             return;
 
         var fixtures = Comp<FixturesComponent>(uid);
-        _physics.SetBodyStatus(physics, BodyStatus.InAir);
+        _physics.SetBodyStatus(uid, physics, BodyStatus.InAir);
         _physics.WakeBody(uid, manager: fixtures, body: physics);
 
         foreach (var fixture in fixtures.Fixtures.Values)

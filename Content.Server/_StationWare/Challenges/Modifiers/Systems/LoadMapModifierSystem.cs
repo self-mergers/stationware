@@ -1,7 +1,9 @@
-﻿using System.Linq;
+using System.Linq;
+using System.Numerics;
 using Content.Server._StationWare.Challenges.Modifiers.Components;
 using Robust.Server.GameObjects;
-using Robust.Server.Maps;
+using Robust.Shared.EntitySerialization;
+using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Random;
 
@@ -25,12 +27,12 @@ public sealed class LoadMapModifierSystem : EntitySystem
 
     private void OnChallengeInit(EntityUid uid, LoadMapModifierComponent component, ref ChallengeInitEvent args)
     {
-        component.Map = _map.CreateMap();
-        if (!_mapLoader.TryLoad(component.Map.Value, component.MapPath.ToString(), out _, new MapLoadOptions {LoadMap = true}))
+        component.Map = null;
+        var options = DeserializationOptions.Default with { InitializeMaps = true };
+        if (!_mapLoader.TryLoadMap(component.MapPath, out var map, out _, options))
             return;
 
-        var mapEnt = _map.GetMapEntityId(component.Map.Value);
-        Dirty(mapEnt);
+        component.Map = map.Value.Comp.MapId;
     }
 
     private void OnChallengeStart(EntityUid uid, LoadMapModifierComponent component, ref ChallengeStartEvent args)
@@ -40,7 +42,7 @@ public sealed class LoadMapModifierSystem : EntitySystem
 
         var mapEnt = _map.GetMapEntityId(component.Map.Value);
 
-        var validSpawns = new List<(EntityUid uid, Vector2)>();
+        var validSpawns = new List<(EntityUid uid, Vector2 pos)>();
         var query = EntityQueryEnumerator<MapPlayerSpawnerComponent, TransformComponent>();
         while (query.MoveNext(out var ent, out _, out var xform))
         {
@@ -66,6 +68,9 @@ public sealed class LoadMapModifierSystem : EntitySystem
         _resetPositionModifier.ResetPositions(args.Players);
 
         if (component.Map != null)
+        {
             _map.DeleteMap(component.Map.Value);
+            component.Map = null;
+        }
     }
 }

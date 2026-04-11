@@ -21,7 +21,7 @@ public sealed class BuckledWinModifierSystem : EntitySystem
         {
             if (TryComp<BuckleComponent>(player, out var buckle) && buckle.Buckled)
             {
-                _buckle.TryUnbuckle(player, player, true, buckle);
+                _buckle.TryUnbuckle(player, player, buckle, true);
                 _stationWareChallenge.SetPlayerChallengeState(player, uid, true, args.Component);
             }
         }

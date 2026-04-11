@@ -2,6 +2,7 @@
 using Content.Server._StationWare.ChallengeOverlay;
 using Content.Server._StationWare.Challenges.Modifiers.Components;
 using Content.Server.Chat.Systems;
+using Content.Shared.Chat;
 using Robust.Shared.Random;
 
 namespace Content.Server._StationWare.Challenges.Modifiers.Systems;

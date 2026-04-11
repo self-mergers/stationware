@@ -23,9 +23,14 @@ GITHUB_API_URL = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 DISCORD_SPLIT_LIMIT = 2000
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL")
 
-CHANGELOG_FILE = "Resources/Changelog/Changelog.yml"
+CHANGELOG_FILES = ["Resources/Changelog/Changelog.yml", "Resources/Changelog/ChangelogSyndie.yml"] # Corvax-MultiChangelog
 
-TYPES_TO_EMOJI = {"Fix": "🐛", "Add": "🆕", "Remove": "❌", "Tweak": "⚒️"}
+TYPES_TO_EMOJI = {
+    "Fix":    "🐛",
+    "Add":    "✨", # Corvax: Use gitmoji 💥
+    "Remove": "❌",
+    "Tweak":  "⚒️"
+}
 
 ChangelogEntry = dict[str, Any]
 
@@ -44,13 +49,19 @@ def main():
         # it will get the old changelog from the GitHub API
         last_changelog_stream = get_last_changelog()
 
-    last_changelog = yaml.safe_load(last_changelog_stream)
-    with open(CHANGELOG_FILE, "r") as f:
-        cur_changelog = yaml.safe_load(f)
+    most_recent = get_most_recent_workflow(session)
+    last_sha = most_recent['head_commit']['id']
+    print(f"Last successful publish job was {most_recent['id']}: {last_sha}")
 
-    diff = diff_changelog(last_changelog, cur_changelog)
-    message_lines = changelog_entries_to_message_lines(diff)
-    send_message_lines(message_lines)
+    # Corvax-MultiChangelog-Start
+    for changelog_file in CHANGELOG_FILES:
+        last_changelog = yaml.safe_load(get_last_changelog(session, last_sha, changelog_file))
+        with open(changelog_file, "r") as f:
+            cur_changelog = yaml.safe_load(f)
+
+        diff = diff_changelog(last_changelog, cur_changelog)
+        send_to_discord(diff)
+    # Corvax-MultiChangelog-End
 
 
 def get_most_recent_workflow(
@@ -117,11 +128,7 @@ def get_last_changelog_by_sha(
     }
     headers = {"Accept": "application/vnd.github.raw"}
 
-    resp = sess.get(
-        f"{GITHUB_API_URL}/repos/{github_repository}/contents/{CHANGELOG_FILE}",
-        headers=headers,
-        params=params,
-    )
+    resp = sess.get(f"{GITHUB_API_URL}/repos/{GITHUB_REPOSITORY}/contents/{changelog_file}", headers=headers, params=params)
     resp.raise_for_status()
     return resp.text
 

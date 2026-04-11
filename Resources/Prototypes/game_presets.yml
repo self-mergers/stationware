@@ -1,4 +1,15 @@
 - type: gamePreset
+  id: StationWare
+  alias:
+  - bus
+  name: stationware-title
+  showInVote: true
+  description: stationware-description
+  supportedMaps: StationWareMapPool
+  rules:
+  - StationWare
+
+- type: gamePreset
   id: Survival
   alias:
     - survival

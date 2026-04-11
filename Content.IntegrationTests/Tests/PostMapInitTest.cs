@@ -380,7 +380,7 @@ namespace Content.IntegrationTests.Tests
                 var station = entManager.GetComponent<StationMemberComponent>(targetGrid!.Value).Station;
                 if (entManager.TryGetComponent<StationDataComponent>(station, out var stationData))
                 {
-                    Assert.IsNotNull(stationData.StationConfig, $"{entManager.ToPrettyString(station)} had null StationConfig.");
+                    Assert.That(stationData.StationConfig, Is.Not.Null, $"{entManager.ToPrettyString(station)} had null StationConfig.");
                 }
 
                 if (entManager.TryGetComponent<StationEmergencyShuttleComponent>(station, out var stationEvac))

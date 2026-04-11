@@ -1,5 +1,7 @@
 ﻿using Content.Server.Chat.Systems;
 
+using Content.Shared.Chat;
+
 namespace Content.Server._StationWare.Challenges.Modifiers.Components;
 
 public sealed class SayAnythingModifierSystem : EntitySystem

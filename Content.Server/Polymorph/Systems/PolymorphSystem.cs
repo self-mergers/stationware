@@ -68,7 +68,10 @@ public sealed partial class PolymorphSystem : EntitySystem
     {
         foreach (var player in ev.Players)
         {
-            Revert(player);
+            if (!TryComp<PolymorphedEntityComponent>(player, out var polymorphed))
+                continue;
+
+            Revert((player, polymorphed));
         }
     }
 
@@ -303,7 +306,7 @@ public sealed partial class PolymorphSystem : EntitySystem
     public EntityUid? Revert(Entity<PolymorphedEntityComponent?> ent)
     {
         var (uid, component) = ent;
-        if (!Resolve(ent, ref component))
+        if (!Resolve(ent, ref component, false))
             return null;
 
         if (Deleted(uid))

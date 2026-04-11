@@ -12,11 +12,13 @@ using Content.Server.GameTicking.Rules;
 using Content.Server.GameTicking.Rules.Components;
 using Content.Server.Hands.Systems;
 using Content.Shared.CombatMode;
+using Content.Shared.GameTicking.Components;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Mobs;
 using Robust.Server.GameObjects;
 using Robust.Server.Player;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
@@ -25,6 +27,8 @@ namespace Content.Server._StationWare.GameRules;
 
 public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleComponent>
 {
+    private static readonly ProtoId<ChallengePrototype> TiebreakerChallenge = "TiebreakerChallenge";
+
     [Dependency] private readonly IChatManager _chatManager = default!;
     [Dependency] private readonly IGameTiming _timing = default!;
     [Dependency] private readonly IPlayerManager _player = default!;
@@ -36,7 +40,6 @@ public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleCompon
     [Dependency] private readonly StationWareChallengeSystem _stationWareChallenge = default!;
     [Dependency] private readonly ChallengeOverlaySystem _overlay = default!;
     [Dependency] private readonly PointSystem _point = default!;
-    [Dependency] private readonly IPlayerManager _playerManager = default!;
 
     public override void Initialize()
     {
@@ -44,7 +47,6 @@ public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleCompon
 
         SubscribeLocalEvent<ChallengeEndEvent>(OnChallengeEnd);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobStateChanged);
-        SubscribeLocalEvent<RoundEndTextAppendEvent>(OnRoundEndText);
 
         _overlay.BroadcastText("", false, Color.Green);
     }
@@ -67,7 +69,7 @@ public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleCompon
                     // there's a tie!
                     foreach (var player in tiedPlayers)
                     {
-                        if (_playerManager.TryGetSessionById(player, out var playerSession))
+                        if (_player.TryGetSessionById(player, out var playerSession))
                         {
                             if (playerSession.AttachedEntity == null)
                                 return;
@@ -78,7 +80,7 @@ public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleCompon
                         }
                     }
 
-                    _stationWareChallenge.StartChallenge(_prototype.Index<ChallengePrototype>("TiebreakerChallenge"));
+                    _stationWareChallenge.StartChallenge(_prototype.Index(TiebreakerChallenge));
                 }
                 else
                 {
@@ -141,23 +143,20 @@ public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleCompon
         }
     }
 
-    private void OnRoundEndText(RoundEndTextAppendEvent ev)
+    protected override void AppendRoundEndText(EntityUid uid, StationWareRuleComponent component, GameRuleComponent gameRule, ref RoundEndTextAppendEvent args)
     {
-        var query = EntityQueryEnumerator<StationWareRuleComponent, GameRuleComponent>();
-        while (query.MoveNext(out var uid, out _, out var rule))
-        {
-            if (!GameTicker.IsGameRuleActive(uid, rule))
-                return;
+        if (!GameTicker.IsGameRuleActive(uid, gameRule))
+            return;
 
-            ev.AddLine(_point.GetPointScoreBoard().ToMarkup());
+        args.AddLine(_point.GetPointScoreBoard().ToMarkup());
 
-            if (!_point.TryGetHighestScoringPlayer(null, out var pair))
-                return;
-            var info = pair.Value.Value;
-            ev.AddLine(Loc.GetString("stationware-report-winner",
-                ("name", info.Name),
-                ("points", info.Points)));
-        }
+        if (!_point.TryGetHighestScoringPlayer(null, out var pair))
+            return;
+
+        var info = pair.Value.Value;
+        args.AddLine(Loc.GetString("stationware-report-winner",
+            ("name", info.Name),
+            ("points", info.Points)));
     }
 
     protected override void Started(EntityUid uid, StationWareRuleComponent component, GameRuleComponent gameRule, GameRuleStartedEvent args)
@@ -225,7 +224,7 @@ public sealed class StationWareRuleSystem : GameRuleSystem<StationWareRuleCompon
 
     private void StartPostRoundSlaughter(List<NetUserId> ids)
     {
-        Dictionary<NetUserId, (IPlayerSession, EntityUid)> players = new();
+        Dictionary<NetUserId, (ICommonSession, EntityUid)> players = new();
         foreach (var id in ids)
         {
             if (_player.TryGetSessionById(id, out var session) && session.AttachedEntity is { } attachedEntity)

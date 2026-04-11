@@ -107,7 +107,11 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
         }
         else
         {
-            coordinates = TransformSystem.ToCoordinates(_map.GetMap(mousePos.MapId), mousePos);
+            // Temporary maps can disappear between eye-space conversion and the input tick.
+            if (!_map.TryGetMap(mousePos.MapId, out var mapUid))
+                return;
+
+            coordinates = TransformSystem.ToCoordinates(mapUid.Value, mousePos);
         }
 
         // If the gun has AltFireComponent, it can be used to attack.

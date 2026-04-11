@@ -3,8 +3,10 @@ using Content.Server._StationWare.ChallengeOverlay;
 using Content.Server.Administration.Commands;
 using Content.Server.Chat.Systems;
 using Content.Server.GameTicking;
-using Content.Server.Ghost.Components;
 using Content.Server.Spawners.Components;
+using Content.Shared.Administration.Systems;
+using Content.Shared.GameTicking;
+using Content.Shared.Ghost;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using JetBrains.Annotations;
@@ -13,6 +15,7 @@ using Robust.Server.Player;
 using Robust.Shared.Console;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Serialization.Manager;
@@ -32,6 +35,7 @@ public sealed partial class StationWareChallengeSystem : EntitySystem
     [Dependency] private readonly ChatSystem _chat = default!;
     [Dependency] private readonly GameTicker _gameTicker = default!;
     [Dependency] private readonly MobStateSystem _mobState = default!;
+    [Dependency] private readonly RejuvenateSystem _rejuvenate = default!;
     [Dependency] private readonly TransformSystem _transform = default!;
     [Dependency] private readonly ChallengeOverlaySystem _overlay = default!;
 
@@ -85,7 +89,7 @@ public sealed partial class StationWareChallengeSystem : EntitySystem
             comp.Owner = uid;
             var temp = (object) comp;
             _serialization.CopyTo(entry.Component, ref temp);
-            EntityManager.AddComponent(uid, (Component) temp!, true);
+            AddComp(uid, (Component) temp!, true);
         }
 
         foreach (var id in participants.Keys)
@@ -246,7 +250,7 @@ public sealed partial class StationWareChallengeSystem : EntitySystem
         if (!players.Any())
             return;
 
-        HashSet<IPlayerSession> sessions = new();
+        HashSet<ICommonSession> sessions = new();
         foreach (var id in players)
         {
             if (_player.TryGetSessionById(id, out var session))
@@ -255,7 +259,7 @@ public sealed partial class StationWareChallengeSystem : EntitySystem
         RespawnPlayers(sessions);
     }
 
-    public void RespawnPlayers(HashSet<IPlayerSession> players)
+    public void RespawnPlayers(HashSet<ICommonSession> players)
     {
         if (!players.Any())
             return;
@@ -274,7 +278,7 @@ public sealed partial class StationWareChallengeSystem : EntitySystem
                 continue;
             }
 
-            RejuvenateCommand.PerformRejuvenate(entity);
+            _rejuvenate.PerformRejuvenate(entity);
 
             var xform = Transform(entity);
             if (xform.GridUid == null)
@@ -366,4 +370,4 @@ public readonly record struct ChallengeEndEvent(List<EntityUid> Players, Diction
 /// <param name="Player"></param>
 /// <param name="Won"></param>
 [ByRefEvent]
-public readonly record struct PlayerChallengeStateSetEvent(EntityUid Challenge, StationWareChallengeComponent Component, IPlayerSession Player, bool Won, int Points = 1);
+public readonly record struct PlayerChallengeStateSetEvent(EntityUid Challenge, StationWareChallengeComponent Component, ICommonSession Player, bool Won, int Points = 1);
