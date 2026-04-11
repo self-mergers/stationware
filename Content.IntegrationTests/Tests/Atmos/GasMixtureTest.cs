@@ -1,21 +1,20 @@
-﻿using System.Threading.Tasks;
+﻿using Content.IntegrationTests.Fixtures;
 using Content.Server.Atmos;
 using Content.Server.Atmos.EntitySystems;
 using Content.Shared.Atmos;
-using NUnit.Framework;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests.Atmos
 {
     [TestFixture]
     [TestOf(typeof(GasMixture))]
-    public sealed class GasMixtureTest
+    public sealed class GasMixtureTest : GameTest
     {
         [Test]
         public async Task TestMerge()
         {
-            await using var pairTracker = await PoolManager.GetServerClient(new PoolSettings{NoClient = true});
-            var server = pairTracker.Pair.Server;
+            var pair = Pair;
+            var server = pair.Server;
 
             var atmosphereSystem = server.ResolveDependency<IEntitySystemManager>().GetEntitySystem<AtmosphereSystem>();
 
@@ -28,26 +27,36 @@ namespace Content.IntegrationTests.Tests.Atmos
                 b.AdjustMoles(Gas.Nitrogen, 50);
 
                 // a now has 50 moles of oxygen
-                Assert.That(a.TotalMoles, Is.EqualTo(50));
-                Assert.That(a.GetMoles(Gas.Oxygen), Is.EqualTo(50));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(a.TotalMoles, Is.EqualTo(50));
+                    Assert.That(a.GetMoles(Gas.Oxygen), Is.EqualTo(50));
+                });
 
                 // b now has 50 moles of nitrogen
-                Assert.That(b.TotalMoles, Is.EqualTo(50));
-                Assert.That(b.GetMoles(Gas.Nitrogen), Is.EqualTo(50));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(b.TotalMoles, Is.EqualTo(50));
+                    Assert.That(b.GetMoles(Gas.Nitrogen), Is.EqualTo(50));
+                });
 
                 atmosphereSystem.Merge(b, a);
 
                 // b now has its contents and the contents of a
-                Assert.That(b.TotalMoles, Is.EqualTo(100));
-                Assert.That(b.GetMoles(Gas.Oxygen), Is.EqualTo(50));
-                Assert.That(b.GetMoles(Gas.Nitrogen), Is.EqualTo(50));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(b.TotalMoles, Is.EqualTo(100));
+                    Assert.That(b.GetMoles(Gas.Oxygen), Is.EqualTo(50));
+                    Assert.That(b.GetMoles(Gas.Nitrogen), Is.EqualTo(50));
+                });
 
                 // a should be the same, however.
-                Assert.That(a.TotalMoles, Is.EqualTo(50));
-                Assert.That(a.GetMoles(Gas.Oxygen), Is.EqualTo(50));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(a.TotalMoles, Is.EqualTo(50));
+                    Assert.That(a.GetMoles(Gas.Oxygen), Is.EqualTo(50));
+                });
             });
-
-            await pairTracker.CleanReturnAsync();
         }
 
         [Test]
@@ -59,8 +68,8 @@ namespace Content.IntegrationTests.Tests.Atmos
         [TestCase(Atmospherics.BreathPercentage)]
         public async Task RemoveRatio(float ratio)
         {
-            await using var pairTracker = await PoolManager.GetServerClient(new PoolSettings{NoClient = true});
-            var server = pairTracker.Pair.Server;
+            var pair = Pair;
+            var server = pair.Server;
 
             await server.WaitAssertion(() =>
             {
@@ -75,17 +84,24 @@ namespace Content.IntegrationTests.Tests.Atmos
                 var b = a.RemoveRatio(ratio);
 
                 // check that the amount of moles in the original and the new mixture are correct.
-                Assert.That(b.TotalMoles, Is.EqualTo(origTotal * ratio));
-                Assert.That(a.TotalMoles, Is.EqualTo(origTotal - b.TotalMoles));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(b.TotalMoles, Is.EqualTo(origTotal * ratio));
+                    Assert.That(a.TotalMoles, Is.EqualTo(origTotal - b.TotalMoles));
+                });
 
-                Assert.That(b.GetMoles(Gas.Oxygen), Is.EqualTo(100 * ratio));
-                Assert.That(b.GetMoles(Gas.Nitrogen), Is.EqualTo(100 * ratio));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(b.GetMoles(Gas.Oxygen), Is.EqualTo(100 * ratio));
+                    Assert.That(b.GetMoles(Gas.Nitrogen), Is.EqualTo(100 * ratio));
+                });
 
-                Assert.That(a.GetMoles(Gas.Oxygen), Is.EqualTo(100 - b.GetMoles(Gas.Oxygen)));
-                Assert.That(a.GetMoles(Gas.Nitrogen), Is.EqualTo(100 - b.GetMoles(Gas.Nitrogen)));
+                Assert.Multiple(() =>
+                {
+                    Assert.That(a.GetMoles(Gas.Oxygen), Is.EqualTo(100 - b.GetMoles(Gas.Oxygen)));
+                    Assert.That(a.GetMoles(Gas.Nitrogen), Is.EqualTo(100 - b.GetMoles(Gas.Nitrogen)));
+                });
             });
-
-            await pairTracker.CleanReturnAsync();
         }
     }
 }

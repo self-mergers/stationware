@@ -3,77 +3,91 @@ using Robust.Shared.Serialization;
 
 namespace Content.Shared.Atmos.Monitor;
 
-// mostly based around floats and percentages, no literals
-// except for the range boundaries
+
 [Prototype("alarmThreshold")]
-[Serializable, NetSerializable]
-public sealed class AtmosAlarmThreshold : IPrototype, ISerializationHooks
+public sealed partial class AtmosAlarmThresholdPrototype : IPrototype
 {
     [IdDataField]
-    public string ID { get; } = default!;
+    public string ID { get; private set; } = default!;
+
     [DataField("ignore")]
     public bool Ignore;
 
     [DataField("upperBound")]
-    private AlarmThresholdSetting _UpperBound;
+    public AlarmThresholdSetting UpperBound = AlarmThresholdSetting.Disabled;
 
-    public AlarmThresholdSetting UpperBound { get { return _UpperBound; } private set
+    [DataField("lowerBound")]
+    public AlarmThresholdSetting LowerBound = AlarmThresholdSetting.Disabled;
+
+    [DataField("upperWarnAround")]
+    public AlarmThresholdSetting UpperWarningPercentage = AlarmThresholdSetting.Disabled;
+
+    [DataField("lowerWarnAround")]
+    public AlarmThresholdSetting LowerWarningPercentage = AlarmThresholdSetting.Disabled;
+}
+
+[Serializable, NetSerializable, DataDefinition]
+public sealed partial class AtmosAlarmThreshold
+{
+    [DataField("ignore")]
+    public bool Ignore;
+
+    [DataField("upperBound")]
+    private AlarmThresholdSetting _upperBound = AlarmThresholdSetting.Disabled;
+
+    [DataField("lowerBound")]
+    private AlarmThresholdSetting _lowerBound = AlarmThresholdSetting.Disabled;
+
+    [DataField("upperWarnAround")]
+    public AlarmThresholdSetting UpperWarningPercentage = AlarmThresholdSetting.Disabled;
+
+    [DataField("lowerWarnAround")]
+    public AlarmThresholdSetting LowerWarningPercentage = AlarmThresholdSetting.Disabled;
+
+    public AlarmThresholdSetting UpperBound
+    {
+        get => _upperBound;
+        set
         {
             // Because the warnings are stored as percentages of the bounds,
             // Make a copy of the calculated bounds, so that the real warning amount
             // doesn't change value when user changes the bounds
             var oldWarning = UpperWarningBound;
-            _UpperBound = value;
+            _upperBound = value;
             UpperWarningBound = oldWarning;
         }
     }
 
-    [DataField("lowerBound")]
-    public AlarmThresholdSetting _LowerBound;
-
-    public AlarmThresholdSetting LowerBound { get { return _LowerBound; } private set
+    public AlarmThresholdSetting LowerBound
+    {
+        get => _lowerBound;
+        set
         {
             // Because the warnings are stored as percentages of the bounds,
             // Make a copy of the calculated bounds, so that the real warning amount
             // doesn't change value when user changes the bounds
             var oldWarning = LowerWarningBound;
-            _LowerBound = value;
+            _lowerBound = value;
             LowerWarningBound = oldWarning;
         }
     }
 
-    // upper warning percentage
-    // must always cause UpperWarningBound
-    // to be smaller
-    [DataField("upperWarnAround")]
-    public AlarmThresholdSetting UpperWarningPercentage { get; private set; }
-
-    // lower warning percentage
-    // must always cause LowerWarningBound
-    // to be larger
-    [DataField("lowerWarnAround")]
-    public AlarmThresholdSetting LowerWarningPercentage { get; private set; }
-
     [ViewVariables]
     public AlarmThresholdSetting UpperWarningBound
     {
-        get { return CalculateWarningBound(AtmosMonitorThresholdBound.Upper); }
-        set { UpperWarningPercentage = CalculateWarningPercentage(AtmosMonitorThresholdBound.Upper, value); }
+        get => CalculateWarningBound(AtmosMonitorThresholdBound.Upper);
+        set => UpperWarningPercentage = CalculateWarningPercentage(AtmosMonitorThresholdBound.Upper, value);
     }
 
     [ViewVariables]
     public AlarmThresholdSetting LowerWarningBound
     {
-        get { return CalculateWarningBound(AtmosMonitorThresholdBound.Lower); }
-        set { LowerWarningPercentage = CalculateWarningPercentage(AtmosMonitorThresholdBound.Lower, value); }
+        get => CalculateWarningBound(AtmosMonitorThresholdBound.Lower);
+        set => LowerWarningPercentage = CalculateWarningPercentage(AtmosMonitorThresholdBound.Lower, value);
     }
 
     public AtmosAlarmThreshold()
     {
-        UpperBound = new AlarmThresholdSetting();
-        LowerBound = new AlarmThresholdSetting();
-        UpperWarningPercentage = new AlarmThresholdSetting();
-        LowerWarningPercentage = new AlarmThresholdSetting();
     }
 
     public AtmosAlarmThreshold(AtmosAlarmThreshold other)
@@ -85,12 +99,13 @@ public sealed class AtmosAlarmThreshold : IPrototype, ISerializationHooks
         LowerWarningPercentage = other.LowerWarningPercentage;
     }
 
-    void ISerializationHooks.AfterDeserialization()
+    public AtmosAlarmThreshold(AtmosAlarmThresholdPrototype proto)
     {
-        UpperBound = new AlarmThresholdSetting{ Enabled = UpperBound.Value != 0, Value = UpperBound.Value };
-        LowerBound = new AlarmThresholdSetting{ Enabled = LowerBound.Value != 0, Value = LowerBound.Value };
-        UpperWarningPercentage = new AlarmThresholdSetting{ Enabled = UpperWarningPercentage.Value != 0, Value = UpperWarningPercentage.Value };
-        LowerWarningPercentage = new AlarmThresholdSetting{ Enabled = LowerWarningPercentage.Value != 0, Value = LowerWarningPercentage.Value };
+        Ignore = proto.Ignore;
+        UpperBound = proto.UpperBound;
+        LowerBound = proto.LowerBound;
+        UpperWarningPercentage = proto.UpperWarningPercentage;
+        LowerWarningPercentage = proto.LowerWarningPercentage;
     }
 
     // utility function to check a threshold against some calculated value
@@ -239,37 +254,118 @@ public sealed class AtmosAlarmThreshold : IPrototype, ISerializationHooks
         }
     }
 
-    [DataDefinition, Serializable]
-    public struct AlarmThresholdSetting
+    /// <summary>
+    ///     Iterates through the changes that these threshold settings would make from a
+    ///     previous instance. Basically, diffs the two settings.
+    /// </summary>
+    public IEnumerable<AtmosAlarmThresholdChange> GetChanges(AtmosAlarmThreshold previous)
     {
-        [DataField("enabled")]
-        public bool Enabled { get; set; } = false;
-        [DataField("threshold")]
-        public float Value { get; set; } = 0;
+        if (LowerBound != previous.LowerBound)
+            yield return new AtmosAlarmThresholdChange(AtmosMonitorLimitType.LowerDanger, previous.LowerBound, LowerBound);
 
-        public AlarmThresholdSetting()
-        {
-        }
+        if (LowerWarningBound != previous.LowerWarningBound)
+            yield return new AtmosAlarmThresholdChange(AtmosMonitorLimitType.LowerWarning, previous.LowerWarningBound, LowerWarningBound);
 
-        public static bool operator <=(float a, AlarmThresholdSetting b)
-        {
-            return b.Enabled && a <= b.Value;
-        }
+        if (UpperBound != previous.UpperBound)
+            yield return new AtmosAlarmThresholdChange(AtmosMonitorLimitType.UpperDanger, previous.UpperBound, UpperBound);
 
-        public static bool operator >=(float a, AlarmThresholdSetting b)
-        {
-            return b.Enabled && a >= b.Value;
-        }
+        if (UpperWarningBound != previous.UpperWarningBound)
+            yield return new AtmosAlarmThresholdChange(AtmosMonitorLimitType.UpperWarning, previous.UpperWarningBound, UpperWarningBound);
+    }
+}
 
-        public AlarmThresholdSetting WithThreshold(float threshold)
-        {
-            return new AlarmThresholdSetting{ Enabled = Enabled, Value = threshold };
-        }
+/// <summary>
+///     A change of a single value between two AtmosAlarmThreshold, for a given AtmosMonitorLimitType
+/// </summary>
+public readonly struct AtmosAlarmThresholdChange
+{
+    /// <summary>
+    ///     The type of change between the two threshold sets
+    /// </summary>
+    public readonly AtmosMonitorLimitType Type;
 
-        public AlarmThresholdSetting WithEnabled(bool enabled)
-        {
-            return new AlarmThresholdSetting{ Enabled = enabled, Value = Value };
-        }
+    /// <summary>
+    ///     The value in the old threshold set
+    /// </summary>
+    public readonly AlarmThresholdSetting? Previous;
+
+    /// <summary>
+    ///     The value in the new threshold set
+    /// </summary>
+    public readonly AlarmThresholdSetting Current;
+
+    public AtmosAlarmThresholdChange(AtmosMonitorLimitType type, AlarmThresholdSetting? previous, AlarmThresholdSetting current)
+    {
+        Type = type;
+        Previous = previous;
+        Current = current;
+    }
+}
+
+[DataDefinition, Serializable]
+public readonly partial struct AlarmThresholdSetting: IEquatable<AlarmThresholdSetting>
+{
+    [DataField("enabled")]
+    public bool Enabled { get; init; } = true;
+
+    [DataField("threshold")]
+    public float Value { get; init; } = 1;
+
+    public static AlarmThresholdSetting Disabled = new() {Enabled = false, Value = 0};
+
+    public AlarmThresholdSetting()
+    {
+    }
+
+    public static bool operator <=(float a, AlarmThresholdSetting b)
+    {
+        return b.Enabled && a <= b.Value;
+    }
+
+    public static bool operator >=(float a, AlarmThresholdSetting b)
+    {
+        return b.Enabled && a >= b.Value;
+    }
+
+    public AlarmThresholdSetting WithThreshold(float threshold)
+    {
+        return this with {Value = threshold};
+    }
+
+    public AlarmThresholdSetting WithEnabled(bool enabled)
+    {
+        return this with {Enabled = enabled};
+    }
+
+    public bool Equals(AlarmThresholdSetting other)
+    {
+        if (Enabled != other.Enabled)
+            return false;
+
+        if (Value != other.Value)
+            return false;
+
+        return true;
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is AlarmThresholdSetting ats && Equals(ats);
+    }
+
+    public static bool operator ==(AlarmThresholdSetting lhs, AlarmThresholdSetting rhs)
+    {
+        return lhs.Equals(rhs);
+    }
+
+    public static bool operator !=(AlarmThresholdSetting lhs, AlarmThresholdSetting rhs)
+    {
+        return !lhs.Equals(rhs);
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Enabled, Value);
     }
 }
 
@@ -292,9 +388,21 @@ public enum AtmosMonitorLimitType //<todo.eoin Very similar to the above...
 // fields you can find this prototype in
 public enum AtmosMonitorThresholdType
 {
-    Temperature,
-    Pressure,
-    Gas
+    Temperature = 0,
+    Pressure = 1,
+    Gas = 2
+}
+
+/// <summary>
+/// Bitflags version of <see cref="AtmosMonitorThresholdType"/>
+/// </summary>
+[Flags]
+public enum AtmosMonitorThresholdTypeFlags
+{
+    None = 0,
+    Temperature = 1 << 0,
+    Pressure = 1 << 1,
+    Gas = 1 << 2,
 }
 
 [Serializable, NetSerializable]

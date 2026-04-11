@@ -6,6 +6,8 @@
   name: ripley central control module
   description: The electrical control center for the ripley mech.
   components:
+    - type: Item
+      storedRotation: 0
     - type: Sprite
       sprite: Objects/Misc/module.rsi
       state: mainboard
@@ -40,6 +42,8 @@
   name: H.O.N.K. central control module
   description: The electrical control center for the H.O.N.K. mech.
   components:
+    - type: Item
+      storedRotation: 0
     - type: Sprite
       sprite: Objects/Misc/module.rsi
       state: mainboard
@@ -78,6 +82,42 @@
     - type: Tag
       tags:
       - HonkerTargetingControlModule
+    - type: GuideHelp
+      guides:
+      - Robotics
+
+# HAMTR
+
+- type: entity
+  id: HamtrCentralElectronics
+  parent: BaseElectronics
+  name: HAMTR central control module
+  description: The electrical control center for the HAMTR mech.
+  components:
+    - type: Item
+      storedRotation: 0
+    - type: Sprite
+      sprite: Objects/Misc/module.rsi
+      state: mainboard
+    - type: Tag
+      tags:
+      - HamtrCentralControlModule
+    - type: GuideHelp
+      guides:
+      - Robotics
+
+- type: entity
+  id: HamtrPeripheralsElectronics
+  parent: BaseElectronics
+  name: HAMTR peripherals control module
+  description: The electrical peripherals control for the HAMTR mech.
+  components:
+    - type: Sprite
+      sprite: Objects/Misc/module.rsi
+      state: id_mod
+    - type: Tag
+      tags:
+      - HamtrPeripheralsControlModule
     - type: GuideHelp
       guides:
       - Robotics

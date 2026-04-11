@@ -1,8 +1,10 @@
-﻿namespace Content.Server.Destructible.Thresholds.Behaviors
+﻿using Content.Shared.Destructible;
+
+namespace Content.Server.Destructible.Thresholds.Behaviors
 {
     [Serializable]
     [DataDefinition]
-    public sealed class DoActsBehavior : IThresholdBehavior
+    public sealed partial class DoActsBehavior : IThresholdBehavior
     {
         /// <summary>
         ///     What acts should be triggered upon activation.

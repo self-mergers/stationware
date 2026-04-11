@@ -4,15 +4,10 @@
   id: PartBase
   components:
   - type: Sprite
-    netsync: false
     sprite: Objects/Materials/parts.rsi
     state: rods
   - type: Item
     sprite: Objects/Materials/parts.rsi
-  - type: ItemStatus
-  - type: Tag
-    tags:
-      - DroneUsable
   - type: Damageable
     damageContainer: Inorganic
     damageModifierSet: FlimsyMetallic
@@ -24,13 +19,19 @@
       behaviors:
       - !type:DoActsBehavior
         acts: [ "Destruction" ]
+  - type: Tag
+    tags:
+    - ConstructionMaterial
 
 - type: entity
   parent: PartBase
   id: PartRodMetal
-  name: metal rods
+  name: metal rod
   suffix: Full
   components:
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 50 #Half of a regular steel sheet to reflect the crafting recipe
   - type: Stack
     stackType: MetalRod
     baseLayer: base
@@ -45,8 +46,9 @@
     layers:
     - state: rods_5
       map: ["base"]
-#  - type: Item
-#    heldPrefix: rods
+  - type: Item
+    size: Normal
+    heldPrefix: rods
   - type: Construction
     graph: MetalRod
     node: MetalRod
@@ -58,7 +60,31 @@
   - type: StaticPrice
     price: 0
   - type: StackPrice
-    price: 5
+    price: 7.5
+  - type: Extractable
+    grindableSolutionName: rod
+  - type: SolutionContainerManager
+    solutions:
+      rod:
+        reagents:
+        - ReagentId: Iron
+          Quantity: 4.5
+        - ReagentId: Carbon
+          Quantity: 0.5
+  - type: GuideHelp
+    guides:
+    - ExpandingRepairingStation
+
+- type: entity
+  parent: PartRodMetal
+  id: PartRodMetal10
+  name: metal rod
+  suffix: 10
+  components:
+  - type: Sprite
+    state: rods
+  - type: Stack
+    count: 10
 
 - type: entity
   parent: PartRodMetal
@@ -66,10 +92,6 @@
   name: metal rod
   suffix: Single
   components:
-  - type: Tag
-    tags:
-    - RodMetal1
-    - DroneUsable
   - type: Sprite
     state: rods
   - type: Stack

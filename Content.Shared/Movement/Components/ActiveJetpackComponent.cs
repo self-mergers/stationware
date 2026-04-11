@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Map;
 
 namespace Content.Shared.Movement.Components;
 
@@ -6,8 +7,13 @@ namespace Content.Shared.Movement.Components;
 /// Added to an enabled jetpack. Tracks gas usage on server / effect spawning on client.
 /// </summary>
 [RegisterComponent, NetworkedComponent]
-public sealed class ActiveJetpackComponent : Component
+public sealed partial class ActiveJetpackComponent : Component
 {
     public float EffectCooldown = 0.3f;
+
+    public float MaxDistance = 0.7f;
+
+    public EntityCoordinates LastCoordinates;
+
     public TimeSpan TargetTime = TimeSpan.Zero;
 }

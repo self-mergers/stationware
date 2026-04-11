@@ -1,38 +1,43 @@
 using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
-using Content.Shared.Interaction;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Shared.Weapons.Melee;
 
 /// <summary>
 /// When given to a mob lets them do unarmed attacks, or when given to an item lets someone wield it to do attacks.
 /// </summary>
-[RegisterComponent, NetworkedComponent]
-public sealed class MeleeWeaponComponent : Component
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(fieldDeltas: true), AutoGenerateComponentPause]
+public sealed partial class MeleeWeaponComponent : Component
 {
+    // TODO: This is becoming bloated as shit.
+    // This should just be its own component for alt attacks.
+    /// <summary>
+    /// Does this entity do a disarm on alt attack.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool AltDisarm = true;
+
     /// <summary>
     /// Should the melee weapon's damage stats be examinable.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite)]
-    [DataField("hidden")]
-    public bool HideFromExamine { get; set; } = false;
+    [DataField, AutoNetworkedField]
+    public bool Hidden;
 
     /// <summary>
     /// Next time this component is allowed to light attack. Heavy attacks are wound up and never have a cooldown.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("nextAttack", customTypeSerializer:typeof(TimeOffsetSerializer))]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField]
+    [AutoPausedField]
     public TimeSpan NextAttack;
 
     /// <summary>
     /// Starts attack cooldown when equipped if true.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("resetOnHandSelected")]
+    [DataField, AutoNetworkedField]
     public bool ResetOnHandSelected = true;
 
     /*
@@ -44,71 +49,89 @@ public sealed class MeleeWeaponComponent : Component
     /// <summary>
     /// How many times we can attack per second.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("attackRate")]
+    [DataField, AutoNetworkedField]
     public float AttackRate = 1f;
 
     /// <summary>
     /// Are we currently holding down the mouse for an attack.
     /// Used so we can't just hold the mouse button and attack constantly.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite)]
+    [AutoNetworkedField]
     public bool Attacking = false;
-	
 
     /// <summary>
-    /// When did we start a heavy attack.
+    /// If true, attacks will be repeated automatically without requiring the mouse button to be lifted.
     /// </summary>
-    /// <returns></returns>
-    [ViewVariables(VVAccess.ReadWrite), DataField("windUpStart")]
-    public TimeSpan? WindUpStart;
+    [DataField, AutoNetworkedField]
+    public bool AutoAttack;
 
     /// <summary>
-    /// How long it takes a heavy attack to windup.
+    /// If true, attacks will bypass armor resistances.
     /// </summary>
-    [ViewVariables]
-    public TimeSpan WindupTime => AttackRate > 0 ? TimeSpan.FromSeconds(1 / AttackRate * HeavyWindupModifier) : TimeSpan.Zero;
-
-    /// <summary>
-    /// Heavy attack windup time gets multiplied by this value and the light attack cooldown.
-    /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("heavyWindupModifier")]
-    public float HeavyWindupModifier = 1.5f;
-
-    /// <summary>
-    /// Light attacks get multiplied by this over the base <see cref="Damage"/> value.
-    /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("heavyDamageModifier")]
-    public FixedPoint2 HeavyDamageModifier = FixedPoint2.New(2);
+    [DataField, AutoNetworkedField]
+    public bool ResistanceBypass = false;
 
     /// <summary>
     /// Base damage for this weapon. Can be modified via heavy damage or other means.
     /// </summary>
-    [DataField("damage", required:true)]
-    [ViewVariables(VVAccess.ReadWrite)]
+    [DataField(required: true), AutoNetworkedField]
     public DamageSpecifier Damage = default!;
 
-    [DataField("bluntStaminaDamageFactor")]
-    [ViewVariables(VVAccess.ReadWrite)]
-    public FixedPoint2 BluntStaminaDamageFactor { get; set; } = 0.5f;
+    [DataField, AutoNetworkedField]
+    public FixedPoint2 BluntStaminaDamageFactor = FixedPoint2.New(0.5f);
+
+    /// <summary>
+    /// Multiplies damage by this amount for single-target attacks.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public FixedPoint2 ClickDamageModifier = FixedPoint2.New(1);
 
     // TODO: Temporarily 1.5 until interactionoutline is adjusted to use melee, then probably drop to 1.2
     /// <summary>
     /// Nearest edge range to hit an entity.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("range")]
+    [DataField, AutoNetworkedField]
     public float Range = 1.5f;
 
     /// <summary>
     /// Total width of the angle for wide attacks.
     /// </summary>
-    [ViewVariables(VVAccess.ReadWrite), DataField("angle")]
+    [DataField, AutoNetworkedField]
     public Angle Angle = Angle.FromDegrees(60);
 
-    [ViewVariables(VVAccess.ReadWrite), DataField("animation", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string ClickAnimation = "WeaponArcPunch";
+    [DataField, AutoNetworkedField]
+    public EntProtoId Animation = "WeaponArcThrust";
 
-    [ViewVariables(VVAccess.ReadWrite), DataField("wideAnimation", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-    public string WideAnimation = "WeaponArcSlash";
+    [DataField, AutoNetworkedField]
+    public EntProtoId WideAnimation = "WeaponArcSlash";
+
+    /// <summary>
+    /// Rotation of the animation.
+    /// 0 degrees means the top faces the attacker.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public Angle WideAnimationRotation = Angle.Zero;
+
+    /// <summary>
+    /// Attack animation direction.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool SwingLeft;
+
+    /// <summary>
+    /// Change <see cref="SwingLeft"/> after every attack. Allows each attack to take turns being either left or right.
+    /// Thats looks cool visually
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool SwingBeverage = true;
+
+    /// <summary>
+    /// How far away from the player the animation should be played.
+    /// We don't connect it with attack range, because different weapons have different sprites,
+    /// and this value should be adjusted manually for every weapon ideally
+    /// </summary>
+    [DataField]
+    public float AnimationOffset = 1f;
 
     // Sounds
 
@@ -116,7 +139,7 @@ public sealed class MeleeWeaponComponent : Component
     /// This gets played whenever a melee attack is done. This is predicted by the client.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
-    [DataField("soundSwing")]
+    [DataField("soundSwing"), AutoNetworkedField]
     public SoundSpecifier SwingSound { get; set; } = new SoundPathSpecifier("/Audio/Weapons/punchmiss.ogg")
     {
         Params = AudioParams.Default.WithVolume(-3f).WithVariation(0.025f),
@@ -127,15 +150,23 @@ public sealed class MeleeWeaponComponent : Component
     // If overwatch and apex do this then we probably should too.
 
     [ViewVariables(VVAccess.ReadWrite)]
-    [DataField("soundHit")]
+    [DataField("soundHit"), AutoNetworkedField]
     public SoundSpecifier? HitSound;
 
     /// <summary>
     /// Plays if no damage is done to the target entity.
     /// </summary>
     [ViewVariables(VVAccess.ReadWrite)]
-    [DataField("soundNoDamage")]
-    public SoundSpecifier NoDamageSound { get; set; } = new SoundPathSpecifier("/Audio/Weapons/tap.ogg");
+    [DataField("soundNoDamage"), AutoNetworkedField]
+    public SoundSpecifier NoDamageSound { get; set; } = new SoundCollectionSpecifier("WeakHit");
+
+    /// <summary>
+    /// If true, the weapon must be equipped for it to be used.
+    /// E.g boxing gloves must be equipped to your gloves,
+    /// not just held in your hand to be used.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool MustBeEquippedToUse = false;
 }
 
 /// <summary>
@@ -145,30 +176,4 @@ public sealed class MeleeWeaponComponent : Component
 public sealed class GetMeleeWeaponEvent : HandledEntityEventArgs
 {
     public EntityUid? Weapon;
-}
-
-[Serializable, NetSerializable]
-public sealed class MeleeWeaponComponentState : ComponentState
-{
-    // None of the other data matters for client as they're not predicted.
-
-    public float AttackRate;
-    public bool Attacking;
-    public TimeSpan NextAttack;
-    public TimeSpan? WindUpStart;
-
-    public string ClickAnimation;
-    public string WideAnimation;
-    public float Range;
-
-    public MeleeWeaponComponentState(float attackRate, bool attacking, TimeSpan nextAttack, TimeSpan? windupStart, string clickAnimation, string wideAnimation, float range)
-    {
-        AttackRate = attackRate;
-        Attacking = attacking;
-        NextAttack = nextAttack;
-        WindUpStart = windupStart;
-        ClickAnimation = clickAnimation;
-        WideAnimation = wideAnimation;
-        Range = range;
-    }
 }

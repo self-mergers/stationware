@@ -1,137 +1,161 @@
+using Content.Shared.Body;
 using Content.Shared.Chat.Prototypes;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Damage;
-using Content.Shared.Roles;
 using Content.Shared.Humanoid;
+using Content.Shared.Humanoid.Markings;
+using Content.Shared.Roles;
+using Content.Shared.StatusIcon;
+using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
-using static Content.Shared.Humanoid.HumanoidAppearanceState;
 
-namespace Content.Shared.Zombies
+namespace Content.Shared.Zombies;
+
+[RegisterComponent, NetworkedComponent]
+public sealed partial class ZombieComponent : Component
 {
-    [RegisterComponent, NetworkedComponent]
-    public sealed class ZombieComponent : Component
+    /// <summary>
+    /// The baseline infection chance you have if you have no protective gear
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite)]
+    public float BaseZombieInfectionChance = 0.75f;
+
+    /// <summary>
+    /// The minimum infection chance possible. This is simply to prevent
+    /// being overly protected by bundling up.
+    /// </summary>
+    [ViewVariables(VVAccess.ReadWrite)]
+    public float MinZombieInfectionChance = 0.05f;
+
+    /// <summary>
+    /// How effective each resistance type on a piece of armor is. Using a damage specifier for this seems illegal.
+    /// </summary>
+    public DamageSpecifier ResistanceEffectiveness = new()
     {
-        /// <summary>
-        /// The coefficient of the damage reduction applied when a zombie
-        /// attacks another zombie. longe name
-        /// </summary>
-        [ViewVariables]
-        public float OtherZombieDamageCoefficient = 0.25f;
-
-        /// <summary>
-        /// Chance that this zombie be permanently killed (rolled once on crit->death transition)
-        /// </summary>
-        [ViewVariables(VVAccess.ReadWrite)]
-        public float ZombiePermadeathChance = 0.80f;
-
-        /// <summary>
-        /// Chance that this zombie will be healed (rolled each second when in crit or dead)
-        ///   3% means you have a 60% chance after 30 secs and a 84% chance after 60.
-        /// </summary>
-        [ViewVariables(VVAccess.ReadWrite)]
-        public float ZombieReviveChance = 0.03f;
-
-        /// <summary>
-        /// Has this zombie stopped healing now that it's died for real?
-        /// </summary>
-        [ViewVariables(VVAccess.ReadWrite)]
-        public bool Permadeath = false;
-
-        /// <summary>
-        /// The baseline infection chance you have if you are completely nude
-        /// </summary>
-        [ViewVariables(VVAccess.ReadWrite)]
-        public float MaxZombieInfectionChance = 0.30f;
-
-        /// <summary>
-        /// The minimum infection chance possible. This is simply to prevent
-        /// being invincible by bundling up.
-        /// </summary>
-        [ViewVariables(VVAccess.ReadWrite)]
-        public float MinZombieInfectionChance = 0.05f;
-
-        [ViewVariables(VVAccess.ReadWrite)]
-        public float ZombieMovementSpeedDebuff = 0.70f;
-
-        /// <summary>
-        /// How long it takes our bite victims to turn in seconds (max).
-        ///   Will roll 25% - 100% of this on bite.
-        /// </summary>
-        [DataField("zombieInfectionTurnTime"), ViewVariables(VVAccess.ReadWrite)]
-        public float ZombieInfectionTurnTime = 480.0f;
-
-        /// <summary>
-        /// The skin color of the zombie
-        /// </summary>
-        [DataField("skinColor")]
-        public Color SkinColor = new(0.45f, 0.51f, 0.29f);
-
-        /// <summary>
-        /// The eye color of the zombie
-        /// </summary>
-        [DataField("eyeColor")]
-        public Color EyeColor = new(0.96f, 0.13f, 0.24f);
-
-        /// <summary>
-        /// The base layer to apply to any 'external' humanoid layers upon zombification.
-        /// </summary>
-        [DataField("baseLayerExternal")]
-        public string BaseLayerExternal = "MobHumanoidMarkingMatchSkin";
-
-        /// <summary>
-        /// The attack arc of the zombie
-        /// </summary>
-        [DataField("attackArc", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-        public string AttackAnimation = "WeaponArcBite";
-
-        /// <summary>
-        /// The role prototype of the zombie antag role
-        /// </summary>
-        [DataField("zombieRoleId", customTypeSerializer: typeof(PrototypeIdSerializer<AntagPrototype>))]
-        public readonly string ZombieRoleId = "Zombie";
-
-        /// <summary>
-        /// The EntityName of the humanoid to restore in case of cloning
-        /// </summary>
-        [DataField("beforeZombifiedEntityName"), ViewVariables(VVAccess.ReadOnly)]
-        public string BeforeZombifiedEntityName = String.Empty;
-
-        /// <summary>
-        /// The CustomBaseLayers of the humanoid to restore in case of cloning
-        /// </summary>
-        [DataField("beforeZombifiedCustomBaseLayers")]
-        public Dictionary<HumanoidVisualLayers, CustomBaseLayerInfo> BeforeZombifiedCustomBaseLayers = new ();
-
-        /// <summary>
-        /// The skin color of the humanoid to restore in case of cloning
-        /// </summary>
-        [DataField("beforeZombifiedSkinColor")]
-        public Color BeforeZombifiedSkinColor;
-
-        [DataField("emoteId", customTypeSerializer: typeof(PrototypeIdSerializer<EmoteSoundsPrototype>))]
-        public string? EmoteSoundsId = "Zombie";
-
-        public EmoteSoundsPrototype? EmoteSounds;
-
-        [DataField("nextTick", customTypeSerializer:typeof(TimeOffsetSerializer))]
-        public TimeSpan NextTick;
-
-        /// <summary>
-        /// Healing each second
-        /// </summary>
-        [DataField("damage")] public DamageSpecifier Damage = new()
+        DamageDict = new ()
         {
-            DamageDict = new ()
-            {
-                { "Blunt", -0.4 },
-                { "Slash", -0.2 },
-                { "Piercing", -0.2 },
-                { "Heat", -0.2 },
-                { "Cold", -0.2 },
-                { "Shock", -0.2 },
-            }
-        };
-    }
+            {"Slash", 0.5},
+            {"Piercing", 0.3},
+            {"Blunt", 0.1},
+        }
+    };
+
+    [ViewVariables(VVAccess.ReadWrite)]
+    public float ZombieMovementSpeedDebuff = 0.70f;
+
+    /// <summary>
+    /// The skin color of the zombie
+    /// </summary>
+    [DataField("skinColor")]
+    public Color SkinColor = new(0.45f, 0.51f, 0.29f);
+
+    /// <summary>
+    /// The eye color of the zombie
+    /// </summary>
+    [DataField("eyeColor")]
+    public Color EyeColor = new(0.96f, 0.13f, 0.24f);
+
+    /// <summary>
+    /// The attack arc of the zombie
+    /// </summary>
+    [DataField("attackArc", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
+    public string AttackAnimation = "WeaponArcBite";
+
+    /// <summary>
+    /// The role prototype of the zombie antag role
+    /// </summary>
+    [DataField("zombieRoleId", customTypeSerializer: typeof(PrototypeIdSerializer<AntagPrototype>))]
+    public string ZombieRoleId = "Zombie";
+
+    [DataField]
+    public Dictionary<ProtoId<OrganCategoryPrototype>, OrganProfileData> BeforeZombifiedProfiles;
+
+    [DataField]
+    public Dictionary<ProtoId<OrganCategoryPrototype>, Dictionary<HumanoidVisualLayers, List<Marking>>> BeforeZombifiedMarkings;
+
+    [DataField("emoteId")]
+    public ProtoId<EmoteSoundsPrototype>? EmoteSoundsId = "Zombie";
+
+    [DataField("nextTick", customTypeSerializer:typeof(TimeOffsetSerializer))]
+    public TimeSpan NextTick;
+
+    [DataField("zombieStatusIcon")]
+    public ProtoId<FactionIconPrototype> StatusIcon { get; set; } = "ZombieFaction";
+
+    /// <summary>
+    /// Healing each second
+    /// </summary>
+    [DataField("passiveHealing")]
+    public DamageSpecifier PassiveHealing = new()
+    {
+        DamageDict = new ()
+        {
+            { "Blunt", -0.4 },
+            { "Slash", -0.2 },
+            { "Piercing", -0.2 },
+            { "Heat", -0.02 },
+            { "Shock", -0.02 }
+        }
+    };
+
+    /// <summary>
+    /// A multiplier applied to <see cref="PassiveHealing"/> when the entity is in critical condition.
+    /// </summary>
+    [DataField("passiveHealingCritMultiplier")]
+    public float PassiveHealingCritMultiplier = 2f;
+
+    /// <summary>
+    /// Healing given when a zombie bites a living being.
+    /// </summary>
+    [DataField("healingOnBite")]
+    public DamageSpecifier HealingOnBite = new()
+    {
+        DamageDict = new()
+        {
+            { "Blunt", -2 },
+            { "Slash", -2 },
+            { "Piercing", -2 }
+        }
+    };
+
+    /// <summary>
+    /// The damage dealt on bite, dehardcoded for your enjoyment
+    /// </summary>
+    [DataField]
+    public DamageSpecifier DamageOnBite = new()
+    {
+        DamageDict = new()
+        {
+            { "Slash", 13 },
+            { "Piercing", 7 },
+            { "Structural", 10 }
+        }
+    };
+
+    /// <summary>
+    ///     Path to antagonist alert sound.
+    /// </summary>
+    [DataField("greetSoundNotification")]
+    public SoundSpecifier GreetSoundNotification = new SoundPathSpecifier("/Audio/Ambience/Antag/zombie_start.ogg");
+
+    /// <summary>
+    ///     Hit sound on zombie bite.
+    /// </summary>
+    [DataField]
+    public SoundSpecifier BiteSound = new SoundPathSpecifier("/Audio/Effects/bite.ogg");
+
+    /// <summary>
+    /// The blood reagents of the humanoid to restore in case of cloning
+    /// </summary>
+    [DataField("beforeZombifiedBloodReagents")]
+    public Solution BeforeZombifiedBloodReagents = new();
+
+    /// <summary>
+    /// The blood reagents to give the zombie. In case you want zombies that bleed milk, or something.
+    /// </summary>
+    [DataField("newBloodReagents")]
+    public Solution NewBloodReagents = new([new("ZombieBlood", 1)]);
 }

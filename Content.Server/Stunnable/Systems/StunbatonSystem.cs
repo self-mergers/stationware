@@ -1,134 +1,108 @@
 using Content.Server.Power.Components;
 using Content.Server.Power.Events;
-using Content.Server.Stunnable.Components;
-using Content.Shared.Audio;
-using Content.Shared.Damage;
+using Content.Server.Power.EntitySystems;
+using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage.Events;
 using Content.Shared.Examine;
-using Content.Shared.Interaction.Events;
-using Content.Shared.Item;
+using Content.Shared.Item.ItemToggle;
+using Content.Shared.Item.ItemToggle.Components;
 using Content.Shared.Popups;
-using Content.Shared.Toggleable;
-using Content.Shared.Weapons.Melee.Events;
-using Robust.Server.GameObjects;
-using Robust.Shared.Audio;
-using Robust.Shared.Player;
+using Content.Shared.Power;
+using Content.Shared.Power.Components;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.Stunnable;
 
 namespace Content.Server.Stunnable.Systems
 {
-    public sealed class StunbatonSystem : EntitySystem
+    public sealed class StunbatonSystem : SharedStunbatonSystem
     {
-        [Dependency] private readonly SharedItemSystem _item = default!;
-        [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
+        [Dependency] private readonly RiggableSystem _riggableSystem = default!;
+        [Dependency] private readonly SharedPopupSystem _popup = default!;
+        [Dependency] private readonly SharedBatterySystem _battery = default!;
+        [Dependency] private readonly ItemToggleSystem _itemToggle = default!;
 
         public override void Initialize()
         {
             base.Initialize();
 
-            SubscribeLocalEvent<StunbatonComponent, UseInHandEvent>(OnUseInHand);
             SubscribeLocalEvent<StunbatonComponent, ExaminedEvent>(OnExamined);
+            SubscribeLocalEvent<StunbatonComponent, SolutionContainerChangedEvent>(OnSolutionChange);
             SubscribeLocalEvent<StunbatonComponent, StaminaDamageOnHitAttemptEvent>(OnStaminaHitAttempt);
-            SubscribeLocalEvent<StunbatonComponent, GetMeleeDamageEvent>(OnGetMeleeDamage);
+            SubscribeLocalEvent<StunbatonComponent, ChargeChangedEvent>(OnChargeChanged);
         }
 
-        private void OnGetMeleeDamage(EntityUid uid, StunbatonComponent component, ref GetMeleeDamageEvent args)
+        private void OnStaminaHitAttempt(Entity<StunbatonComponent> entity, ref StaminaDamageOnHitAttemptEvent args)
         {
-            if (!component.Activated)
-                return;
-
-            // Don't apply damage if it's activated; just do stamina damage.
-            args.Damage = new DamageSpecifier();
-        }
-
-        private void OnStaminaHitAttempt(EntityUid uid, StunbatonComponent component, ref StaminaDamageOnHitAttemptEvent args)
-        {
-            if (!component.Activated ||
-                !TryComp<BatteryComponent>(uid, out var battery) || !battery.TryUseCharge(component.EnergyPerUse))
+            if (!_itemToggle.IsActivated(entity.Owner) ||
+            !TryComp<BatteryComponent>(entity.Owner, out var battery) || !_battery.TryUseCharge((entity.Owner, battery), entity.Comp.EnergyPerUse))
             {
                 args.Cancelled = true;
+            }
+        }
+
+        private void OnExamined(Entity<StunbatonComponent> entity, ref ExaminedEvent args)
+        {
+            var onMsg = _itemToggle.IsActivated(entity.Owner)
+            ? Loc.GetString("comp-stunbaton-examined-on")
+            : Loc.GetString("comp-stunbaton-examined-off");
+            args.PushMarkup(onMsg);
+
+            if (TryComp<BatteryComponent>(entity.Owner, out var battery))
+            {
+                var count = _battery.GetRemainingUses((entity.Owner, battery), entity.Comp.EnergyPerUse);
+                args.PushMarkup(Loc.GetString("melee-battery-examine", ("color", "yellow"), ("count", count)));
+            }
+        }
+
+        protected override void TryTurnOn(Entity<StunbatonComponent> entity, ref ItemToggleActivateAttemptEvent args)
+        {
+            base.TryTurnOn(entity, ref args);
+
+            if (!TryComp<BatteryComponent>(entity, out var battery) || _battery.GetCharge((entity, battery)) < entity.Comp.EnergyPerUse)
+            {
+                args.Cancelled = true;
+                if (args.User != null)
+                {
+                    _popup.PopupEntity(Loc.GetString("stunbaton-component-low-charge"), (EntityUid) args.User, (EntityUid) args.User);
+                }
                 return;
             }
 
-            args.HitSoundOverride = component.StunSound;
-
-            if (battery.CurrentCharge < component.EnergyPerUse)
+            if (TryComp<RiggableComponent>(entity, out var rig) && rig.IsRigged)
             {
-                SoundSystem.Play(component.SparksSound.GetSound(), Filter.Pvs(component.Owner, entityManager: EntityManager), uid, AudioHelpers.WithVariation(0.25f));
-                TurnOff(uid, component);
+                _riggableSystem.Explode(entity.Owner, _battery.GetCharge((entity, battery)), args.User);
             }
         }
 
-        private void OnUseInHand(EntityUid uid, StunbatonComponent comp, UseInHandEvent args)
+        // https://github.com/space-wizards/space-station-14/pull/17288#discussion_r1241213341
+        private void OnSolutionChange(Entity<StunbatonComponent> entity, ref SolutionContainerChangedEvent args)
         {
-            if (comp.Activated)
-            {
-                TurnOff(uid, comp);
-            }
-            else
-            {
-                TurnOn(uid, comp, args.User);
-            }
-        }
-
-        private void OnExamined(EntityUid uid, StunbatonComponent comp, ExaminedEvent args)
-        {
-            var msg = comp.Activated
-                ? Loc.GetString("comp-stunbaton-examined-on")
-                : Loc.GetString("comp-stunbaton-examined-off");
-            args.PushMarkup(msg);
-            if(TryComp<BatteryComponent>(uid, out var battery))
-                args.PushMarkup(Loc.GetString("stunbaton-component-on-examine-charge",
-                    ("charge", (int)((battery.CurrentCharge/battery.MaxCharge) * 100))));
-        }
-
-        private void TurnOff(EntityUid uid, StunbatonComponent comp)
-        {
-            if (!comp.Activated)
+            // Explode if baton is activated and rigged.
+            if (!TryComp<RiggableComponent>(entity, out var riggable) ||
+                !TryComp<BatteryComponent>(entity, out var battery))
                 return;
 
-            if (TryComp<AppearanceComponent>(comp.Owner, out var appearance) &&
-                TryComp<ItemComponent>(comp.Owner, out var item))
-            {
-                _item.SetHeldPrefix(comp.Owner, "off", item);
-                _appearance.SetData(uid, ToggleVisuals.Toggled, false, appearance);
-            }
-
-            SoundSystem.Play(comp.SparksSound.GetSound(), Filter.Pvs(comp.Owner), comp.Owner, AudioHelpers.WithVariation(0.25f));
-
-            comp.Activated = false;
+            if (_itemToggle.IsActivated(entity.Owner) && riggable.IsRigged)
+                _riggableSystem.Explode(entity.Owner, _battery.GetCharge((entity, battery)));
         }
 
-        private void TurnOn(EntityUid uid, StunbatonComponent comp, EntityUid user)
-        {
-            if (comp.Activated)
-                return;
-
-            var playerFilter = Filter.Pvs(comp.Owner, entityManager: EntityManager);
-            if (!TryComp<BatteryComponent>(comp.Owner, out var battery) || battery.CurrentCharge < comp.EnergyPerUse)
-            {
-                SoundSystem.Play(comp.TurnOnFailSound.GetSound(), playerFilter, comp.Owner, AudioHelpers.WithVariation(0.25f));
-                user.PopupMessage(Loc.GetString("stunbaton-component-low-charge"));
-                return;
-            }
-
-            if (EntityManager.TryGetComponent<AppearanceComponent>(comp.Owner, out var appearance) &&
-                EntityManager.TryGetComponent<ItemComponent>(comp.Owner, out var item))
-            {
-                _item.SetHeldPrefix(comp.Owner, "on", item);
-                _appearance.SetData(uid, ToggleVisuals.Toggled, true, appearance);
-            }
-
-            SoundSystem.Play(comp.SparksSound.GetSound(), playerFilter, comp.Owner, AudioHelpers.WithVariation(0.25f));
-            comp.Activated = true;
-        }
-
+        // TODO: Not used anywhere?
         private void SendPowerPulse(EntityUid target, EntityUid? user, EntityUid used)
         {
             RaiseLocalEvent(target, new PowerPulseEvent()
             {
                 Used = used,
                 User = user
-            }, false);
+            });
+        }
+
+        private void OnChargeChanged(Entity<StunbatonComponent> entity, ref ChargeChangedEvent args)
+        {
+            if (TryComp<BatteryComponent>(entity.Owner, out var battery) &&
+                _battery.GetCharge((entity.Owner, battery)) < entity.Comp.EnergyPerUse)
+            {
+                _itemToggle.TryDeactivate(entity.Owner, predicted: false);
+            }
         }
     }
 }

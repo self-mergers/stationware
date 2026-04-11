@@ -1,8 +1,8 @@
 - type: entity
-  id: BulletMagnum
-  name: bullet (.45 magnum)
   parent: BaseBullet
-  noSpawn: true
+  id: BulletMagnum
+  categories: [ HideSpawnMenu ]
+  name: bullet (.45 magnum)
   components:
   - type: Projectile
     damage:
@@ -10,21 +10,10 @@
         Piercing: 35
 
 - type: entity
-  id: BulletMagnumHighVelocity
-  name: bullet (.45 magnum high-velocity)
-  parent: BaseBulletHighVelocity
-  noSpawn: true
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Piercing: 39
-
-- type: entity
-  id: BulletMagnumPractice
-  name: bullet (.45 magnum practice)
   parent: BaseBulletPractice
-  noSpawn: true
+  id: BulletMagnumPractice
+  categories: [ HideSpawnMenu ]
+  name: bullet (.45 magnum practice)
   components:
   - type: Projectile
     damage:
@@ -32,14 +21,37 @@
         Blunt: 1
 
 - type: entity
-  id: BulletMagnumRubber
-  name: bullet (.45 magnum rubber)
-  parent: BaseBulletRubber
-  noSpawn: true
+  parent: BaseBulletIncendiary
+  id: BulletMagnumIncendiary
+  categories: [ HideSpawnMenu ]
+  name: bullet (.45 magnum incendiary)
   components:
   - type: Projectile
     damage:
       types:
-        Blunt: 3
-  - type: StaminaDamageOnCollide
-    damage: 35 # 3 hits to stun cuz revolver
+        Piercing: 26
+        Heat: 9
+
+- type: entity
+  parent: BaseBulletAP
+  id: BulletMagnumAP
+  categories: [ HideSpawnMenu ]
+  name: bullet (.45 magnum armor-piercing)
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 26 # 20% decrease
+    ignoreResistances: true
+
+- type: entity
+  parent: BaseBulletUranium
+  id: BulletMagnumUranium
+  categories: [ HideSpawnMenu ]
+  name: bullet (.45 magnum uranium)
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Radiation: 15
+        Piercing: 20

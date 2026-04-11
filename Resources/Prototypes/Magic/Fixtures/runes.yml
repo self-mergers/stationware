@@ -8,7 +8,6 @@
     - type: Clickable
     - type: Sprite
       sprite: Structures/Magic/Cult/rune.rsi
-      netsync: false
       layers:
         - state: cult2
           color: '#FF00FF'
@@ -56,6 +55,7 @@
   components:
     - type: TriggerOnCollide
       fixtureID: rune
+      maxTriggers: 1
     - type: ExplodeOnTrigger
     - type: Explosive
       explosionType: Cryo
@@ -75,10 +75,12 @@
   components:
     - type: TriggerOnCollide
       fixtureID: rune
+      maxTriggers: 1
     - type: DeleteOnTrigger
     - type: StunOnCollide
       stunAmount: 5
       knockdownAmount: 3
+      fixture: rune
     - type: Sprite
       sprite: Structures/Magic/Cult/trap.rsi
       layers:
@@ -91,10 +93,22 @@
   name: "ignite rune"
   components:
     - type: TriggerOnCollide
-      fixtureID: rune
+      fixtureID: ignition
+      maxTriggers: 1
+    - type: Fixtures
+      fixtures:
+        ignition:
+          shape:
+            !type:PhysShapeAabb
+            bounds: "-0.4,-0.4,0.4,0.4"
+          hard: false
+          mask:
+          - ItemMask
+          layer:
+          - SlipLayer
     - type: DeleteOnTrigger
     - type: IgniteOnCollide
-      fireStacks: 10
+      fireStacks: 5
     - type: Sprite
       sprite: Structures/Magic/Cult/trap.rsi
       layers:

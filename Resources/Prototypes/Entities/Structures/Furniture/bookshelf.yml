@@ -7,27 +7,35 @@
   - type: Sprite
     sprite: Structures/Furniture/bookshelf.rsi
     snapCardinals: true
-    netsync: false
     layers:
       - state: base
       - state: book-0
       - map: ["enum.StorageFillLayers.Fill"]
   - type: Appearance
   - type: StorageFillVisualizer
-    maxFillLevels: 20
+    maxFillLevels: 21
     fillBaseName: book
   - type: Damageable
     damageModifierSet: Wood
-    damageContainer: Inorganic
+    damageContainer: StructuralInorganic
   - type: Destructible
     thresholds:
+    - trigger: # Excess damage, don't spawn entities
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroyHeavy
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
     - trigger:
         !type:DamageTrigger
         damage: 30
       behaviors:
       - !type:PlaySoundBehavior
         sound:
-          path: /Audio/Effects/woodhit.ogg
+          collection: WoodDestroyHeavy
       - !type:SpawnEntitiesBehavior
         spawn:
           MaterialWoodPlank:
@@ -37,6 +45,7 @@
         acts: ["Destruction"]
   - type: Tag
     tags:
+    - Structure
     - Wooden
   - type: Transform
     anchored: true
@@ -45,8 +54,11 @@
     bodyType: Static
   - type: Anchorable
   - type: Pullable
+  - type: Occluder
   - type: Storage
-    capacity: 200
+    grid:
+    - 0,0,9,3
+    maxItemSize: Normal
     whitelist:
       tags:
         - Document
@@ -56,8 +68,8 @@
         - Spellbook
   - type: UserInterface
     interfaces:
-    - key: enum.StorageUiKey.Key
-      type: StorageBoundUserInterface
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
   - type: InteractionOutline
   - type: ContainerContainer
     containers:
@@ -65,3 +77,4 @@
   - type: Construction
     graph: Bookshelf
     node: bookshelf
+  - type: BlockWeather

@@ -1,26 +1,31 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
+using Content.IntegrationTests.Fixtures;
 using Content.Server.Administration.Logs;
 using Content.Server.GameTicking;
-using Content.Shared.CCVar;
 using Content.Shared.Database;
-using NUnit.Framework;
 using Robust.Server.Player;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests.Administration.Logs;
 
 [TestFixture]
 [TestOf(typeof(AdminLogSystem))]
-public sealed class QueryTests
+public sealed class QueryTests : GameTest
 {
+    public override PoolSettings PoolSettings => new()
+    {
+        AdminLogsEnabled = true,
+        DummyTicker = false,
+        Connected = true
+    };
+
     [Test]
     public async Task QuerySingleLog()
     {
-        await using var pairTracker = await PoolManager.GetServerClient();
-        var server = pairTracker.Pair.Server;
+        var pair = Pair;
+        var server = pair.Server;
 
         var sSystems = server.ResolveDependency<IEntitySystemManager>();
         var sPlayers = server.ResolveDependency<IPlayerManager>();
@@ -31,11 +36,11 @@ public sealed class QueryTests
         var date = DateTime.UtcNow;
         var guid = Guid.NewGuid();
 
-        IPlayerSession player = default;
+        ICommonSession player = default;
 
         await server.WaitPost(() =>
         {
-            player = sPlayers.ServerSessions.First();
+            player = sPlayers.Sessions.First();
 
             sAdminLogSystem.Add(LogType.Unknown, $"{player.AttachedEntity:Entity} test log: {guid}");
         });
@@ -44,9 +49,9 @@ public sealed class QueryTests
         {
             Round = sGamerTicker.RoundId,
             Search = guid.ToString(),
-            Types = new HashSet<LogType> {LogType.Unknown},
+            Types = new HashSet<LogType> { LogType.Unknown },
             After = date,
-            AnyPlayers = new[] {player.UserId.UserId}
+            AnyPlayers = new[] { player.UserId.UserId }
         };
 
         await PoolManager.WaitUntil(server, async () =>
@@ -58,7 +63,5 @@ public sealed class QueryTests
 
             return false;
         });
-
-        await pairTracker.CleanReturnAsync();
     }
 }

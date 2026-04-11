@@ -2,7 +2,7 @@
   parent: BaseItem
   name: light replacer
   id: LightReplacer
-  description: An item which uses magnets to easily replace broken lights. Refill By adding more lights into the replacer.
+  description: An item which uses magnets to easily replace broken lights. Refill by adding more lights into the replacer.
   components:
   - type: Sprite
     sprite: Objects/Specific/Janitorial/light_replacer.rsi
@@ -15,14 +15,14 @@
       amount: 8
     - id: LightBulb
       amount: 5
-  - type: Tag
-    tags:
-      - DroneUsable
   - type: StaticPrice
     price: 100
   - type: ContainerContainer
     containers:
       light_replacer_storage: !type:Container
+  - type: Tag
+    tags:
+    - LightReplacer
 
 - type: entity
   parent: LightReplacer

@@ -12,7 +12,6 @@
     - state: seedextractor-unlit
       shader: unshaded
       map: ["enum.PowerDeviceVisualLayers.Powered"]
-    netsync: false
   - type: Physics
     bodyType: Static
   - type: Fixtures
@@ -36,6 +35,3 @@
   - type: SeedExtractor
   - type: Machine
     board: SeedExtractorMachineCircuitboard
-  - type: UpgradePowerDraw
-    powerDrawMultiplier: 0.75
-    scaling: Exponential

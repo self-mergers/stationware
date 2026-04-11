@@ -1,8 +1,8 @@
-﻿- type: entity
-  id: PelletShotgunSlug
-  name: pellet (.50 slug)
-  noSpawn: true
+- type: entity
   parent: BaseBullet
+  id: PelletShotgunSlug
+  categories: [ HideSpawnMenu ]
+  name: pellet (.50 slug)
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
@@ -10,82 +10,127 @@
   - type: Projectile
     damage:
       types:
-        Piercing: 8  # Should have the same or less damage than a regular pellet
+        Piercing: 40
+        Structural: 15
+
 
 - type: entity
-  id: PelletShotgunBeanbag
-  name: beanbag (.50)
-  noSpawn: true
   parent: BaseBullet
+  id: PelletShotgunBeanbag
+  categories: [ HideSpawnMenu ]
+  name: beanbag (.50)
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    state: buckshot
+    layers:
+    - state: bullet #just reapplying to here so it can be shaded
   - type: Projectile
     damage:
       types:
         Blunt: 10
   - type: StaminaDamageOnCollide
-    damage: 55 # 2 hits to stun
+    damage: 40 # 3 hits to stun
 
 - type: entity
-  id: PelletShotgun
-  name: pellet (.50)
-  noSpawn: true
   parent: BaseBullet
+  id: PelletShotgun
+  categories: [ HideSpawnMenu ]
+  name: pellet (.50)
   components:
-  - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    state: buckshot
   - type: Projectile
     damage:
       types:
-        Piercing: 12
+        Piercing: 10
+        Structural: 15
 
 - type: entity
-  id: PelletShotgunIncendiary
-  name: pellet (.50 incendiary)
-  noSpawn: true
-  parent: BaseBullet
+  parent: PelletShotgun
+  id: PelletShotgunSpread
+  categories: [ HideSpawnMenu ]
   components:
-  - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    state: buckshot-flare
+  - type: ProjectileSpread
+    proto: PelletShotgun
+    count: 6
+    spread: 15
+
+- type: entity
+  parent: BaseBulletIncendiary
+  id: PelletShotgunIncendiary
+  categories: [ HideSpawnMenu ]
+  name: pellet (.50 incendiary)
+  components:
   - type: Projectile
     damage:
-      groups:
-        Burn: 7
-  - type: PointLight
-    enabled: true
-    color: "#ff4300"
-    radius: 2.0
-    energy: 7.0
-  - type: IgniteOnCollide
-    fireStacks: 1
+      types:
+        Piercing: 7
+        Heat: 3
+  - type: IgnitionSource
+    ignited: true
 
 - type: entity
-  id: PelletShotgunPractice
-  name: pellet (.50 practice)
-  noSpawn: true
-  parent: BaseBulletPractice
+  parent: PelletShotgunIncendiary
+  id: PelletShotgunIncendiarySpread
+  categories: [ HideSpawnMenu ]
   components:
-  - type: Sprite
-    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    state: buckshot
+  - type: ProjectileSpread
+    proto: PelletShotgunIncendiary
+    count: 6
+    spread: 15
+
+- type: entity
+  parent: BaseBulletPractice
+  id: PelletShotgunPractice
+  categories: [ HideSpawnMenu ]
+  name: pellet (.50 practice)
+  components:
   - type: Projectile
     damage:
       types:
         Blunt: 1
 
 - type: entity
-  id: PelletShotgunTranquilizer
-  name: pellet (.50 tranquilizer)
-  noSpawn: true
-  parent: BaseBulletPractice
+  parent: PelletShotgunPractice
+  id: PelletShotgunPracticeSpread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ProjectileSpread
+    proto: PelletShotgunPractice
+    count: 6
+    spread: 15
+
+- type: entity
+  parent: BaseBullet
+  id: PelletShotgunImprovised
+  categories: [ HideSpawnMenu ]
+  name: improvised pellet
   components:
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
-    state: buckshot
+    layers:
+    - state: shard
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 3
+        Slash: 3
+
+- type: entity
+  parent: PelletShotgunImprovised
+  id: PelletShotgunImprovisedSpread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ProjectileSpread
+    proto: PelletShotgunImprovised
+    count: 10
+    spread: 45
+
+- type: entity
+  parent: BaseBulletPractice
+  id: PelletShotgunTranquilizer
+  categories: [ HideSpawnMenu ]
+  name: pellet (.50 tranquilizer)
+  components:
   - type: Projectile
     damage:
       types:
@@ -94,42 +139,33 @@
     solutions:
       ammo:
         maxVol: 15
-  - type: RefillableSolution
-    solution: ammo
-  - type: DrainableSolution
-    solution: ammo
-  - type: SolutionInjectOnCollide
+  - type: SolutionInjectOnProjectileHit
     transferAmount: 15
-    blockSlots: NONE #tranquillizer darts shouldn't be blocked by a mask
-  - type: InjectableSolution
     solution: ammo
 
 - type: entity
   id: PelletShotgunFlare
+  categories: [ HideSpawnMenu ]
   name: pellet (.50 flare)
-  noSpawn: true
   components:
-  - type: CollisionWake
-  - type: TileFrictionModifier
-    modifier: 0.5
   - type: Physics
     bodyType: Dynamic
     fixedRotation: false
+  - type: EmbeddableProjectile
+    deleteOnRemove: true
   - type: Fixtures
     fixtures:
-      fix1:
+      projectile:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.25,-0.25,0.25,0.25"
-        density: 20
+          bounds: "-0.1,-0.1,0.1,0.1"
         mask:
-          - ItemMask
-        restitution: 0.3
-        friction: 0.2
+          - BulletImpassable
   - type: Sprite
     sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
     state: buckshot-flare
   - type: IgnitionSource
+    ignited: true
     temperature: 1000
   - type: TimedDespawn
     lifetime: 240
@@ -148,3 +184,87 @@
     color: "#FF8080"
     radius: 15.0
     energy: 9.0
+  - type: Projectile
+    deleteOnCollide: false
+    damage:
+      types:
+        Heat: 5
+
+- type: entity
+  parent: BaseBulletUranium
+  id: PelletShotgunUranium
+  categories: [ HideSpawnMenu ]
+  name: pellet (.50 uranium)
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Radiation: 5
+        Piercing: 5
+
+- type: entity
+  parent: PelletShotgunUranium
+  id: PelletShotgunUraniumSpread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ProjectileSpread
+    proto: PelletShotgunUranium
+    count: 5
+    spread: 6
+
+- type: entity
+  parent: BaseBullet
+  id: PelletGrapeshot #tally fucking ho
+  categories: [ HideSpawnMenu ]
+  name: grapeshot pellet
+  components:
+  - type: Sprite
+    noRot: false
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: grapeshot
+      shader: unshaded
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 25
+        Structural: 5
+
+- type: entity
+  parent: PelletGrapeshot
+  id: PelletGrapeshotSpread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ProjectileSpread
+    proto: PelletGrapeshot
+    count: 5
+    spread: 40
+
+- type: entity
+  parent: BaseBullet
+  id: PelletGlass
+  categories: [ HideSpawnMenu ]
+  name: glass shard
+  components:
+  - type: Sprite
+    noRot: false
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: shard
+  - type: EmbeddableProjectile
+    deleteOnRemove: true
+  - type: Projectile
+    deleteOnCollide: false
+    damage:
+      types:
+        Slash: 25
+
+- type: entity
+  parent: PelletGlass
+  id: PelletGlassSpread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ProjectileSpread
+    proto: PelletGlass
+    count: 5
+    spread: 10

@@ -75,7 +75,7 @@ public sealed partial class StationWareChallengeSystem : EntitySystem
 
         var announcement = Loc.GetString(challengePrototype.Announcement);
         _overlay.BroadcastText(announcement, true, challengePrototype.Tags.Contains("BossRound") ? Color.Red : Color.Fuchsia);
-        _chat.DispatchGlobalAnnouncement(announcement, announcementSound: challengePrototype.AnnouncementSound, colorOverride: Color.Fuchsia);
+        _chat.DispatchGlobalAnnouncement(announcement, "StationWare Challenge", announcementSound: challengePrototype.AnnouncementSound, colorOverride: Color.Fuchsia);
 
         // copy all our modifiers from the challenge component to the entity
         foreach (var (name, entry) in challengePrototype.ChallengeModifiers)

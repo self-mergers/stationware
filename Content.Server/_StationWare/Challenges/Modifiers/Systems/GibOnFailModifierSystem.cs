@@ -1,11 +1,12 @@
-﻿using Content.Server._StationWare.Challenges.Modifiers.Components;
-using Content.Server.Body.Systems;
+using Content.Server._StationWare.Challenges.Modifiers.Components;
+using Content.Shared.Gibbing;
 
 namespace Content.Server._StationWare.Challenges.Modifiers.Systems;
 
 public sealed class GibOnFailModifierSystem : EntitySystem
 {
-    [Dependency] private readonly BodySystem _body = default!;
+    [Dependency] private readonly GibbingSystem _gibbing = default!;
+
     /// <inheritdoc/>
     public override void Initialize()
     {
@@ -16,8 +17,10 @@ public sealed class GibOnFailModifierSystem : EntitySystem
     {
         if (args.Won)
             return;
+
         if (args.Player.AttachedEntity is not { } ent)
             return;
-        _body.GibBody(ent, true, deleteItems: true);
+
+        _gibbing.Gib(ent);
     }
 }

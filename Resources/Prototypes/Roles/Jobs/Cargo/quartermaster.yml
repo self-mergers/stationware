@@ -5,17 +5,18 @@
   playTimeTracker: JobQuartermaster
   requirements:
     - !type:RoleTimeRequirement
+      role: JobCargoTechnician
+      time: 5h
+    - !type:RoleTimeRequirement
       role: JobSalvageSpecialist
-      time: 3600
+      time: 2.5h
     - !type:DepartmentTimeRequirement
       department: Cargo
-      time: 18000
-    - !type:OverallPlaytimeRequirement
-      time: 108000
+      time: 10h
   weight: 10
   startingGear: QuartermasterGear
-  icon: "QuarterMaster"
-  supervisors: job-supervisors-hop
+  icon: "JobIconQuarterMaster"
+  supervisors: job-supervisors-captain
   canBeAntag: false
   access:
   - Cargo
@@ -24,17 +25,34 @@
   - Maintenance
   - External
   - Command
+  - Brig
+  - Cryogenics
+  special:
+  - !type:AddImplantSpecial
+    implants: [ MindShieldImplant ]
+  - !type:AddComponentSpecial
+    components:
+      - type: CommandStaff
 
 - type: startingGear
   id: QuartermasterGear
   equipment:
-    head: ClothingHeadHatQMsoft
-    jumpsuit: ClothingUniformJumpsuitQM
-    back: ClothingBackpackQuartermasterFilled
-    shoes: ClothingShoesColorBrown
     id: QuartermasterPDA
     ears: ClothingHeadsetQM
+    belt: BoxFolderClipboardThreePapers
     pocket1: AppraisalTool
-  innerclothingskirt: ClothingUniformJumpskirtQM
-  satchel: ClothingBackpackSatchelQuartermasterFilled
-  duffelbag: ClothingBackpackDuffelQuartermasterFilled
+  storage:
+    back:
+    - Flash
+
+- type: chameleonOutfit
+  id: QuartermasterChameleonOutfit
+  job: Quartermaster
+  hasMindShield: true
+  equipment:
+    head: ClothingHeadHatQMsoft
+    eyes: ClothingEyesGlassesSunglasses
+    mask: ClothingMaskBreath
+    outerClothing: ClothingOuterWinterQM
+    neck: ClothingNeckCloakQm
+    gloves: ClothingHandsKnuckleDustersQM

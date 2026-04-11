@@ -1,38 +1,53 @@
-- type: instantAction
-  id: RevenantShop
-  icon: Interface/Actions/shop.png
+- type: entity
+  parent: ActionIntrinsicStore
+  id: ActionRevenantShop
   name: Shop
   description: Opens the ability shop.
-  serverEvent: !type:RevenantShopActionEvent
 
-- type: instantAction
-  id: RevenantDefile
-  icon: Interface/Actions/defile.png
+- type: entity
+  parent: BaseAction
+  id: ActionRevenantDefile
   name: Defile
   description: Costs 30 Essence.
-  serverEvent: !type:RevenantDefileActionEvent
-  useDelay: 15
+  components:
+  - type: Action
+    useDelay: 15
+    icon: Interface/Actions/defile.png
+  - type: InstantAction
+    event: !type:RevenantDefileActionEvent
 
-- type: instantAction
-  id: RevenantOverloadLights
-  icon: Interface/Actions/overloadlight.png
+- type: entity
+  parent: BaseAction
+  id: ActionRevenantOverloadLights
   name: Overload Lights
   description: Costs 40 Essence.
-  serverEvent: !type:RevenantOverloadLightsActionEvent
-  useDelay: 20
+  components:
+  - type: Action
+    icon: Interface/Actions/overloadlight.png
+    useDelay: 20
+  - type: InstantAction
+    event: !type:RevenantOverloadLightsActionEvent
 
-#- type: instantAction
-#  id: RevenantBlight
-#  icon: Interface/Actions/blight.png
+#- type: entity
+#  parent: BaseAction
+#  id: ActionRevenantBlight
 #  name: Blight
 #  description: Costs 50 Essence.
-#  serverEvent: !type:RevenantBlightActionEvent
-#  useDelay: 20
+#  components:
+#  - type: Action
+#    icon: Interface/Actions/blight.png
+#    useDelay: 20
+#  - type: InstantAction
+#    event: !type:RevenantBlightActionEvent
 
-- type: instantAction
-  id: RevenantMalfunction
-  icon: Interface/Actions/malfunction.png
+- type: entity
+  parent: BaseAction
+  id: ActionRevenantMalfunction
   name: Malfunction
   description: Costs 60 Essence.
-  serverEvent: !type:RevenantMalfunctionActionEvent
-  useDelay: 20
+  components:
+  - type: Action
+    icon: Interface/Actions/malfunction.png
+    useDelay: 20
+  - type: InstantAction
+    event: !type:RevenantMalfunctionActionEvent

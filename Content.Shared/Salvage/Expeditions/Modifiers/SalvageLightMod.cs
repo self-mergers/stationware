@@ -1,26 +1,21 @@
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.List;
 
 namespace Content.Shared.Salvage.Expeditions.Modifiers;
 
 [Prototype("salvageLightMod")]
-public sealed class SalvageLightMod : IPrototype, ISalvageMod
+public sealed partial class SalvageLightMod : IPrototype, IBiomeSpecificMod
 {
-    [IdDataField] public string ID { get; } = default!;
+    [IdDataField] public string ID { get; private set; } = default!;
 
-    [DataField("desc")] public string Description { get; } = string.Empty;
+    [DataField("desc")] public LocId Description { get; private set; } = string.Empty;
 
-    /// <summary>
-    /// Cost for difficulty modifiers.
-    /// </summary>
+    /// <inheritdoc/>
     [DataField("cost")]
-    public float Cost { get; } = 0f;
+    public float Cost { get; private set; } = 0f;
+
+    /// <inheritdoc/>
+    [DataField]
+    public List<ProtoId<SalvageBiomeModPrototype>>? Biomes { get; private set; } = null;
 
     [DataField("color", required: true)] public Color? Color;
-
-    /// <summary>
-    /// Biomes that this color applies to.
-    /// </summary>
-    [DataField("biomes", customTypeSerializer: typeof(PrototypeIdListSerializer<SalvageBiomeMod>))]
-    public List<string>? Biomes;
 }

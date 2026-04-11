@@ -9,11 +9,11 @@ namespace Content.Server.NPC.Queries;
 /// Each query is run in turn to get the final available results.
 /// These results are then run through the considerations.
 /// </summary>
-[Prototype("utilityQuery")]
-public sealed class UtilityQueryPrototype : IPrototype
+[Prototype]
+public sealed partial class UtilityQueryPrototype : IPrototype
 {
     [IdDataField]
-    public string ID { get; } = default!;
+    public string ID { get; private set; } = default!;
 
     [ViewVariables(VVAccess.ReadWrite), DataField("query")]
     public List<UtilityQuery> Query = new();

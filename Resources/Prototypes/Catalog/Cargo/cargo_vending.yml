@@ -11,9 +11,25 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockBoozeFilled
+  product: VendingMachineRestockBooze
+  container:
+    entity: WrappedParcel
+    containerId: contents
   cost: 3500
-  category: Service
+  category: cargoproduct-category-name-service
+  group: market
+
+- type: cargoProduct
+  id: CrateVendingMachineRestockChefvend
+  icon:
+    sprite: Objects/Specific/Service/vending_machine_restock.rsi
+    state: base
+  product: VendingMachineRestockChefvend
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 680
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -21,9 +37,25 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockClothesFilled
-  cost: 4350
-  category: Service
+  product: VendingMachineRestockClothes
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 2500
+  category: cargoproduct-category-name-service
+  group: market
+
+- type: cargoProduct
+  id: CrateVendingMachineRestockAutoDrobe
+  icon:
+    sprite: Objects/Specific/Service/vending_machine_restock.rsi
+    state: base
+  product: VendingMachineRestockCostumes
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 2500
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -31,9 +63,25 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockDinnerwareFilled
+  product: VendingMachineRestockDinnerware
+  container:
+    entity: WrappedParcel
+    containerId: contents
   cost: 2000
-  category: Service
+  category: cargoproduct-category-name-service
+  group: market
+
+- type: cargoProduct
+  id: CrateVendingMachineRestockCondimentStation
+  icon:
+    sprite: Objects/Specific/Service/vending_machine_restock.rsi
+    state: base
+  product: VendingMachineRestockCondimentStation
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 300
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -43,7 +91,7 @@
     state: base
   product: CrateVendingMachineRestockEngineeringFilled
   cost: 3200
-  category: Engineering
+  category: cargoproduct-category-name-engineering
   group: market
 
 - type: cargoProduct
@@ -51,9 +99,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockGamesFilled
+  product: VendingMachineRestockGames
+  container:
+    entity: WrappedParcel
+    containerId: contents
   cost: 750
-  category: Service
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -61,9 +112,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockHotDrinksFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockHotDrinks
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -73,7 +127,7 @@
     state: base
   product: CrateVendingMachineRestockMedicalFilled
   cost: 1750
-  category: Medical
+  category: cargoproduct-category-name-medical
   group: market
 
 - type: cargoProduct
@@ -82,8 +136,8 @@
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
   product: CrateVendingMachineRestockChemVendFilled
-  cost: 3500
-  category: Medical
+  cost: 3820
+  category: cargoproduct-category-name-medical
   group: market
 
 - type: cargoProduct
@@ -93,7 +147,7 @@
     state: base
   product: CrateVendingMachineRestockNutriMaxFilled
   cost: 2400
-  category: Hydroponics
+  category: cargoproduct-category-name-hydroponics
   group: market
 
 - type: cargoProduct
@@ -101,9 +155,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockPTechFilled
+  product: VendingMachineRestockPTech
+  container:
+    entity: WrappedParcel
+    containerId: contents
   cost: 1200
-  category: Service
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -111,9 +168,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockRobustSoftdrinksFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockRobustSoftdrinks
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -121,9 +181,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockSalvageEquipmentFilled
-  cost: 1000
-  category: Engineering
+  product: VendingMachineRestockSalvageEquipment
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 1500
+  category: cargoproduct-category-name-engineering
   group: market
 
 - type: cargoProduct
@@ -133,7 +196,7 @@
     state: base
   product: CrateVendingMachineRestockSecTechFilled
   cost: 2200
-  category: Security
+  category: cargoproduct-category-name-security
   group: market
 
 - type: cargoProduct
@@ -142,8 +205,8 @@
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
   product: CrateVendingMachineRestockSeedsFilled
-  cost: 3000
-  category: Hydroponics
+  cost: 3600
+  category: cargoproduct-category-name-hydroponics
   group: market
 
 - type: cargoProduct
@@ -151,9 +214,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockSmokesFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockSmokes
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -161,9 +227,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockVendomatFilled
+  product: VendingMachineRestockVendomat
+  container:
+    entity: WrappedParcel
+    containerId: contents
   cost: 1200
-  category: Service
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -173,7 +242,7 @@
     state: base
   product: CrateVendingMachineRestockRoboticsFilled
   cost: 1600
-  category: Science
+  category: cargoproduct-category-name-science
   group: market
 
 - type: cargoProduct
@@ -181,9 +250,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockTankDispenserFilled
+  product: VendingMachineRestockTankDispenser
+  container:
+    entity: WrappedParcel
+    containerId: contents
   cost: 1000
-  category: Atmospherics
+  category: cargoproduct-category-name-atmospherics
   group: market
 
 - type: cargoProduct
@@ -191,9 +263,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockHappyHonkFilled
-  cost: 2100
-  category: Service
+  product: VendingMachineRestockHappyHonk
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 1050
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -201,9 +276,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockGetmoreChocolateCorpFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockGetmoreChocolateCorp
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -211,9 +289,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockChangFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockChang
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -221,9 +302,12 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockDiscountDansFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockDiscountDans
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market
 
 - type: cargoProduct
@@ -231,7 +315,10 @@
   icon:
     sprite: Objects/Specific/Service/vending_machine_restock.rsi
     state: base
-  product: CrateVendingMachineRestockDonutFilled
-  cost: 1200
-  category: Service
+  product: VendingMachineRestockDonut
+  container:
+    entity: WrappedParcel
+    containerId: contents
+  cost: 600
+  category: cargoproduct-category-name-service
   group: market

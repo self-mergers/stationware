@@ -5,8 +5,9 @@
   placement:
     mode: SnapgridCenter
   components:
+  - type: Pullable
+  - type: Anchorable
   - type: Sprite
-    netsync: false
     sprite: Structures/Storage/morgue.rsi
     layers:
     - state: morgue_closed
@@ -29,11 +30,11 @@
         shape:
           !type:PhysShapeAabb
           bounds: "-0.5,-0.5,0.5,0.5"
-        density: 190
+        density: 1000
         mask:
         - MachineMask
         layer:
-        - WallLayer
+        - HalfWallLayer
   - type: EntityStorage
     isCollidableWhenOpen: true
     showContents: false
@@ -81,7 +82,6 @@
     mode: SnapgridCenter
   components:
   - type: Sprite
-    netsync: false
     sprite: Structures/Storage/morgue.rsi
     layers:
     - state: crema_closed

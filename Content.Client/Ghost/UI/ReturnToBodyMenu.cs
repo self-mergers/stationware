@@ -1,3 +1,4 @@
+using System.Numerics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
@@ -14,7 +15,7 @@ public sealed class ReturnToBodyMenu : DefaultWindow
     {
         Title = Loc.GetString("ghost-return-to-body-title");
 
-        Contents.AddChild(new BoxContainer
+        ContentsContainer.AddChild(new BoxContainer
         {
             Orientation = LayoutOrientation.Vertical,
             Children =
@@ -41,7 +42,7 @@ public sealed class ReturnToBodyMenu : DefaultWindow
 
                                 (new Control()
                                 {
-                                    MinSize = (20, 0)
+                                    MinSize = new Vector2(20, 0)
                                 }),
 
                                 (DenyButton = new Button

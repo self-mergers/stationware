@@ -9,9 +9,8 @@ namespace Content.Server.NPC.HTN.PrimitiveTasks.Operators;
 /// <summary>
 /// Picks a nearby component that is accessible.
 /// </summary>
-public sealed class PickAccessibleComponentOperator : HTNOperator
+public sealed partial class PickAccessibleComponentOperator : HTNOperator
 {
-    [Dependency] private readonly IComponentFactory _factory = default!;
     [Dependency] private readonly IEntityManager _entManager = default!;
     private PathfindingSystem _pathfinding = default!;
     private EntityLookupSystem _lookup = default!;
@@ -46,7 +45,7 @@ public sealed class PickAccessibleComponentOperator : HTNOperator
         CancellationToken cancelToken)
     {
         // Check if the component exists
-        if (!_factory.TryGetRegistration(Component, out var registration))
+        if (!_entManager.ComponentFactory.TryGetRegistration(Component, out var registration))
         {
             return (false, null);
         }

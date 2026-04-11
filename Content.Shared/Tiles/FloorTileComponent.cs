@@ -1,7 +1,7 @@
 using Content.Shared.Maps;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.List;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared.Tiles
 {
@@ -10,12 +10,15 @@ namespace Content.Shared.Tiles
     /// A lot of materials use this too. Note that the AfterInteract will fail without a stack component on the item.
     /// </summary>
     [RegisterComponent, NetworkedComponent]
-    public sealed class FloorTileComponent : Component
+    public sealed partial class FloorTileComponent : Component
     {
-        [DataField("outputs", customTypeSerializer: typeof(PrototypeIdListSerializer<ContentTileDefinition>))]
-        public List<string>? OutputTiles;
+        [DataField]
+        public List<ProtoId<ContentTileDefinition>>? Outputs;
 
-        [DataField("placeTileSound")]
-        public SoundSpecifier PlaceTileSound = new SoundPathSpecifier("/Audio/Items/genhit.ogg");
+        [DataField("placeTileSound")] public SoundSpecifier PlaceTileSound =
+            new SoundPathSpecifier("/Audio/Items/genhit.ogg")
+            {
+                Params = AudioParams.Default.WithVariation(0.125f),
+            };
     }
 }

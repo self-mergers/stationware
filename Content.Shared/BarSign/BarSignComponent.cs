@@ -1,24 +1,55 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
-namespace Content.Shared.BarSign
+namespace Content.Shared.BarSign;
+
+/// <summary>
+/// Makes it possible to switch this entity's sprite and name using a BUI.
+/// <seealso cref="BarSignPrototype"/>
+/// </summary>
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState(true)]
+public sealed partial class BarSignComponent : Component
 {
-    [RegisterComponent, NetworkedComponent]
-    public sealed class BarSignComponent : Component
-    {
-        [DataField("current", customTypeSerializer:typeof(PrototypeIdSerializer<BarSignPrototype>))]
-        public string? CurrentSign;
-    }
+    /// <summary>
+    /// The current bar sign prototype being displayed.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public ProtoId<BarSignPrototype>? Current;
 
-    [Serializable, NetSerializable]
-    public sealed class BarSignComponentState : ComponentState
-    {
-        public string? CurrentSign;
+    /// <summary>
+    /// The bar sign fallback state upon being EMPed.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public ProtoId<BarSignPrototype>? Emped = "EmpBarSign";
+}
 
-        public BarSignComponentState(string? current)
-        {
-            CurrentSign = current;
-        }
-    }
+/// <summary>
+/// The key for the BoundUserInterface.
+/// </summary>
+[Serializable, NetSerializable]
+public enum BarSignUiKey : byte
+{
+    Key
+}
+
+/// <summary>
+/// The enum to be used for appearance data of the bar sign.
+/// </summary>
+[Serializable, NetSerializable]
+public enum BarSignVisuals : byte
+{
+    BarSignPrototype,
+}
+
+/// <summary>
+/// Send from the client when setting the bar sign.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class SetBarSignMessage(ProtoId<BarSignPrototype> sign) : BoundUserInterfaceMessage
+{
+    /// <summary>
+    /// The new prototype to use.
+    /// </summary>
+    public ProtoId<BarSignPrototype> Sign = sign;
 }

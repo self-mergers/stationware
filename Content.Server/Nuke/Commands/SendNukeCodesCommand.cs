@@ -1,62 +1,48 @@
-﻿using System.Linq;
-using Content.Server.Administration;
-using Content.Server.Station.Components;
-using Content.Server.Station.Systems;
+﻿using Content.Server.Administration;
 using Content.Shared.Administration;
-using JetBrains.Annotations;
+using Content.Shared.Station.Components;
 using Robust.Shared.Console;
 
-namespace Content.Server.Nuke.Commands
+namespace Content.Server.Nuke.Commands;
+
+[AdminCommand(AdminFlags.Fun)]
+public sealed class SendNukeCodesCommand : LocalizedEntityCommands
 {
-    [UsedImplicitly]
-    [AdminCommand(AdminFlags.Fun)]
-    public sealed class SendNukeCodesCommand : IConsoleCommand
+    [Dependency] private readonly NukeCodePaperSystem _nukeCodeSystem = default!;
+
+    public override string Command => "nukecodes";
+
+    public override void Execute(IConsoleShell shell, string argStr, string[] args)
     {
-        public string Command => "nukecodes";
-        public string Description => "Send nuke codes to a station's communication consoles";
-        public string Help => "nukecodes [station EntityUid]";
-
-        [Dependency] private readonly IEntityManager _entityManager = default!;
-
-        public SendNukeCodesCommand()
+        if (args.Length != 1)
         {
-            IoCManager.InjectDependencies(this);
+            shell.WriteError(Loc.GetString("shell-need-exactly-one-argument"));
+            return;
         }
 
-        public void Execute(IConsoleShell shell, string argStr, string[] args)
+        if (!NetEntity.TryParse(args[0], out var uidNet) || !EntityManager.TryGetEntity(uidNet, out var uid))
         {
-            if (args.Length != 1)
-            {
-                shell.WriteError(Loc.GetString("shell-need-exactly-one-argument"));
-                return;
-            }
-
-            if (!EntityUid.TryParse(args[0], out var uid))
-            {
-                shell.WriteError(Loc.GetString("shell-entity-uid-must-be-number"));
-                return;
-            }
-
-            _entityManager.System<NukeCodePaperSystem>().SendNukeCodes(uid);
+            shell.WriteError(Loc.GetString("shell-entity-uid-must-be-number"));
+            return;
         }
 
-        public CompletionResult GetCompletion(IConsoleShell shell, string[] args)
+        _nukeCodeSystem.SendNukeCodes(uid.Value);
+    }
+
+    public override CompletionResult GetCompletion(IConsoleShell shell, string[] args)
+    {
+        if (args.Length != 1)
+            return CompletionResult.Empty;
+
+        var stations = new List<CompletionOption>();
+        var query = EntityManager.EntityQueryEnumerator<StationDataComponent>();
+        while (query.MoveNext(out var uid, out _))
         {
-            if (args.Length != 1)
-            {
-                return CompletionResult.Empty;
-            }
+            var meta = EntityManager.GetComponent<MetaDataComponent>(uid);
 
-            var stations = _entityManager
-                .EntityQuery<StationDataComponent>()
-                .Select(stationData =>
-                {
-                    var meta = _entityManager.GetComponent<MetaDataComponent>(stationData.Owner);
-
-                    return new CompletionOption(stationData.Owner.ToString(), meta.EntityName);
-                });
-
-            return CompletionResult.FromHintOptions(stations, null);
+            stations.Add(new CompletionOption(uid.ToString(), meta.EntityName));
         }
+
+        return CompletionResult.FromHintOptions(stations, null);
     }
 }

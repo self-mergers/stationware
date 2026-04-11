@@ -1,6 +1,8 @@
 using Content.Server.Humanoid.Components;
 using Content.Server.RandomMetadata;
+using Content.Shared.Body;
 using Content.Shared.Humanoid.Prototypes;
+using Content.Shared.Humanoid;
 using Content.Shared.Preferences;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -13,11 +15,11 @@ namespace Content.Server.Humanoid.Systems;
 /// </summary>
 public sealed class RandomHumanoidSystem : EntitySystem
 {
+    [Dependency] private readonly HumanoidProfileSystem _humanoidProfile = default!;
     [Dependency] private readonly IPrototypeManager _prototypeManager = default!;
-    [Dependency] private readonly IComponentFactory _compFactory = default!;
     [Dependency] private readonly ISerializationManager _serialization = default!;
-
-    [Dependency] private readonly HumanoidAppearanceSystem _humanoid = default!;
+    [Dependency] private readonly MetaDataSystem _metaData = default!;
+    [Dependency] private readonly SharedVisualBodySystem _visualBody = default!;
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -29,37 +31,35 @@ public sealed class RandomHumanoidSystem : EntitySystem
     private void OnMapInit(EntityUid uid, RandomHumanoidSpawnerComponent component, MapInitEvent args)
     {
         QueueDel(uid);
-        SpawnRandomHumanoid(component.SettingsPrototypeId, Transform(uid).Coordinates, MetaData(uid).EntityName);
+        if (component.SettingsPrototypeId != null)
+            SpawnRandomHumanoid(component.SettingsPrototypeId, Transform(uid).Coordinates, MetaData(uid).EntityName);
     }
 
     public EntityUid SpawnRandomHumanoid(string prototypeId, EntityCoordinates coordinates, string name)
     {
         if (!_prototypeManager.TryIndex<RandomHumanoidSettingsPrototype>(prototypeId, out var prototype))
-        {
             throw new ArgumentException("Could not get random humanoid settings");
-        }
 
         var profile = HumanoidCharacterProfile.Random(prototype.SpeciesBlacklist);
         var speciesProto = _prototypeManager.Index<SpeciesPrototype>(profile.Species);
-        var humanoid = Spawn(speciesProto.Prototype, coordinates);
+        var humanoid = EntityManager.CreateEntityUninitialized(speciesProto.Prototype, coordinates);
 
-        MetaData(humanoid).EntityName = prototype.RandomizeName
-            ? profile.Name
-            : name;
+        _metaData.SetEntityName(humanoid, prototype.RandomizeName ? profile.Name : name);
 
-        _humanoid.LoadProfile(humanoid, profile);
-
-        if (prototype.Components == null)
+        if (prototype.Components != null)
         {
-            return humanoid;
+            foreach (var entry in prototype.Components.Values)
+            {
+                var comp = (Component)_serialization.CreateCopy(entry.Component, notNullableOverride: true);
+                RemComp(humanoid, comp.GetType());
+                AddComp(humanoid, comp);
+            }
         }
 
-        foreach (var entry in prototype.Components.Values)
-        {
-            var comp = (Component) _serialization.CreateCopy(entry.Component, notNullableOverride: true);
-            comp.Owner = humanoid;
-            EntityManager.AddComponent(humanoid, comp, true);
-        }
+        EntityManager.InitializeAndStartEntity(humanoid);
+
+        _visualBody.ApplyProfileTo(humanoid, profile);
+        _humanoidProfile.ApplyProfileTo(humanoid, profile);
 
         return humanoid;
     }

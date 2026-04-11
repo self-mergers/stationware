@@ -1,7 +1,6 @@
-using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
 using Content.Shared.Mobs.Systems;
 using Robust.Shared.GameStates;
-using Robust.Shared.Serialization;
 
 namespace Content.Shared.Mobs.Components
 {
@@ -13,30 +12,21 @@ namespace Content.Shared.Mobs.Components
     /// </summary>
     [RegisterComponent]
     [NetworkedComponent]
+    [AutoGenerateComponentState]
     [Access(typeof(MobStateSystem), typeof(MobThresholdSystem))]
-    public sealed class MobStateComponent : Component
+    public sealed partial class MobStateComponent : Component
     {
         //default mobstate is always the lowest state level
-        [ViewVariables] public MobState CurrentState { get; set; } = MobState.Alive;
+        [AutoNetworkedField, ViewVariables]
+        public MobState CurrentState { get; set; } = MobState.Alive;
 
-        [DataField("allowedStates")] public HashSet<MobState> AllowedStates = new()
+        [DataField]
+        [AutoNetworkedField]
+        public HashSet<MobState> AllowedStates = new()
             {
                 MobState.Alive,
                 MobState.Critical,
                 MobState.Dead
             };
-    }
-
-    [Serializable, NetSerializable]
-    public sealed class MobStateComponentState : ComponentState
-    {
-        public readonly MobState CurrentState;
-        public readonly HashSet<MobState> AllowedStates;
-
-        public MobStateComponentState(MobState currentState, HashSet<MobState> allowedStates)
-        {
-            CurrentState = currentState;
-            AllowedStates = allowedStates;
-        }
     }
 }

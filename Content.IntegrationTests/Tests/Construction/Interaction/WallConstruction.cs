@@ -1,6 +1,4 @@
-using System.Threading.Tasks;
 using Content.IntegrationTests.Tests.Interaction;
-using NUnit.Framework;
 
 namespace Content.IntegrationTests.Tests.Construction.Interaction;
 
@@ -14,11 +12,11 @@ public sealed class WallConstruction : InteractionTest
     public async Task ConstructWall()
     {
         await StartConstruction(Wall);
-        await Interact(Steel, 2);
-        Assert.IsNull(Hands.ActiveHandEntity);
-        AssertPrototype(Girder);
-        await Interact(Steel, 2);
-        Assert.IsNull(Hands.ActiveHandEntity);
+        await InteractUsing(Steel, 2);
+        Assert.That(HandSys.GetActiveItem((SEntMan.GetEntity(Player), Hands)), Is.Null);
+        ClientAssertPrototype(Girder, Target);
+        await InteractUsing(Steel, 2);
+        Assert.That(HandSys.GetActiveItem((SEntMan.GetEntity(Player), Hands)), Is.Null);
         AssertPrototype(WallSolid);
     }
 
@@ -26,11 +24,10 @@ public sealed class WallConstruction : InteractionTest
     public async Task DeconstructWall()
     {
         await StartDeconstruction(WallSolid);
-        await Interact(Weld);
+        await InteractUsing(Weld);
         AssertPrototype(Girder);
         await Interact(Wrench, Screw);
         AssertDeleted();
         await AssertEntityLookup((Steel, 4));
     }
 }
-

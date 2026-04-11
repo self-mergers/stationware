@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server.NPC.Queries;
@@ -10,17 +12,19 @@ namespace Content.Server.NPC.HTN.PrimitiveTasks.Operators;
 /// <summary>
 /// Utilises a <see cref="UtilityQueryPrototype"/> to determine the best target and sets it to the Key.
 /// </summary>
-public sealed class UtilityOperator : HTNOperator
+public sealed partial class UtilityOperator : HTNOperator
 {
     [Dependency] private readonly IEntityManager _entManager = default!;
 
-    [DataField("key")] public string Key = "CombatTarget";
+    [DataField] public string Key = "Target";
+
+    [DataField] public ReturnTypeResult ReturnType = ReturnTypeResult.Highest;
 
     /// <summary>
     /// The EntityCoordinates of the specified target.
     /// </summary>
     [DataField("keyCoordinates")]
-    public string KeyCoordinates = "CombatTargetCoordinates";
+    public string KeyCoordinates = "TargetCoordinates";
 
     [DataField("proto", required: true, customTypeSerializer:typeof(PrototypeIdSerializer<UtilityQueryPrototype>))]
     public string Prototype = string.Empty;
@@ -29,19 +33,44 @@ public sealed class UtilityOperator : HTNOperator
         CancellationToken cancelToken)
     {
         var result = _entManager.System<NPCUtilitySystem>().GetEntities(blackboard, Prototype);
-        var target = result.GetHighest();
+        Dictionary<string, object> effects;
 
-        if (!target.IsValid())
+        switch (ReturnType)
         {
-            return (false, new Dictionary<string, object>());
+            case ReturnTypeResult.Highest:
+                var target = result.GetHighest();
+
+                if (!target.IsValid())
+                {
+                    return (false, new Dictionary<string, object>());
+                }
+
+                effects = new Dictionary<string, object>()
+                {
+                    {Key, target},
+                    {KeyCoordinates, new EntityCoordinates(target, Vector2.Zero)},
+                };
+
+                return (true, effects);
+
+            case ReturnTypeResult.EnumerableDescending:
+                var targetList = result.GetEnumerable();
+
+                effects = new Dictionary<string, object>()
+                {
+                    {"TargetList", targetList},
+                };
+
+                return (true, effects);
+
+            default:
+                throw new NotImplementedException();
         }
+    }
 
-        var effects = new Dictionary<string, object>()
-        {
-            {Key, target},
-            {KeyCoordinates, new EntityCoordinates(target, Vector2.Zero)}
-        };
-
-        return (true, effects);
+    public enum ReturnTypeResult
+    {
+        Highest,
+        EnumerableDescending
     }
 }

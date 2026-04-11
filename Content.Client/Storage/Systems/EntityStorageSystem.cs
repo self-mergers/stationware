@@ -2,7 +2,4 @@
 
 namespace Content.Client.Storage.Systems;
 
-public sealed class EntityStorageSystem : SharedEntityStorageSystem
-{
-
-}
+public sealed class EntityStorageSystem : SharedEntityStorageSystem;

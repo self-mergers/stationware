@@ -6,6 +6,9 @@ namespace Content.Client.Dragon;
 
 public sealed class DragonSystem : EntitySystem
 {
+    [Dependency] private readonly SharedPointLightSystem _lights = default!;
+    [Dependency] private readonly SpriteSystem _sprite = default!;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -29,22 +32,28 @@ public sealed class DragonSystem : EntitySystem
         switch (state.State)
         {
             case DragonRiftState.Charging:
-                sprite?.LayerSetColor(0, Color.FromHex("#569fff"));
+                _sprite.LayerSetColor((uid, sprite), 0, Color.FromHex("#569fff"));
 
                 if (light != null)
-                    light.Color = Color.FromHex("#366db5");
+                {
+                    _lights.SetColor(uid, Color.FromHex("#366db5"), light);
+                }
                 break;
             case DragonRiftState.AlmostFinished:
-                sprite?.LayerSetColor(0, Color.FromHex("#cf4cff"));
+                _sprite.LayerSetColor((uid, sprite), 0, Color.FromHex("#cf4cff"));
 
                 if (light != null)
-                    light.Color = Color.FromHex("#9e2fc1");
+                {
+                    _lights.SetColor(uid, Color.FromHex("#9e2fc1"), light);
+                }
                 break;
             case DragonRiftState.Finished:
-                sprite?.LayerSetColor(0, Color.FromHex("#edbc36"));
+                _sprite.LayerSetColor((uid, sprite), 0, Color.FromHex("#edbc36"));
 
                 if (light != null)
-                    light.Color = Color.FromHex("#cbaf20");
+                {
+                    _lights.SetColor(uid, Color.FromHex("#cbaf20"), light);
+                }
                 break;
         }
     }

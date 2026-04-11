@@ -1,32 +1,38 @@
+# When adding new food also add to random spawner located in Resources\Prototypes\Entities\Markers\Spawners\Random\Food_Drinks\food_baked_whole.yml & food_baked_single.yml
 # Base
 
 - type: entity
+  abstract: true
   parent: FoodInjectableBase
   id: FoodPieBase
-  abstract: true
   components:
+  - type: Item
+    shape:
+    - 0,0,1,0
   - type: FlavorProfile
     flavors:
       - sweet
-  - type: Food
-    trash: FoodPlateTin
   - type: Sprite
     sprite: Objects/Consumable/Food/Baked/pie.rsi
-    netsync: false
   - type: SolutionContainerManager
     solutions:
       food:
-        maxVol: 20
+        maxVol: 50
         reagents: #Most of these are this with slight variations, not worth changing until we have the rest of the reagents
         - ReagentId: Nutriment
-          Quantity: 11
+          Quantity: 30
         - ReagentId: Vitamin
+          Quantity: 14
+        - ReagentId: Sugar
           Quantity: 5
+  - type: Edible #It's actually possible now to have a pie stored in a tin rather than spawning trash when you finish eating it. But right now I'm just cleaning up.
+    trash:
+    - FoodPlateTin
   - type: SliceableFood
     count: 4
   - type: Tag
     tags:
-    - NoSpinOnThrow
+    - Pie
 
 - type: entity
   parent: FoodInjectableBase # Not sliceable
@@ -34,26 +40,28 @@
   abstract: true
   description: A slice of pie. Tasty!
   components:
+  - type: Item
+    size: Tiny
   - type: FlavorProfile
     flavors:
       - sweet
-  - type: Food
-    trash: FoodPlateSmall
   - type: Sprite
     sprite: Objects/Consumable/Food/Baked/pie.rsi
-    netsync: false
   - type: SolutionContainerManager
     solutions:
       food:
-        maxVol: 6
+        maxVol: 7
         reagents:
         - ReagentId: Nutriment
-          Quantity: 1.2
+          Quantity: 7.5
         - ReagentId: Vitamin
-          Quantity: 1
+          Quantity: 3.5
+        - ReagentId: Sugar
+          Quantity: 1.25
   - type: Tag
     tags:
-    - NoSpinOnThrow
+    - Pie
+    - Slice
 
 # Pie
 
@@ -73,6 +81,10 @@
     - state: apple
   - type: SliceableFood
     slice: FoodPieAppleSlice
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
 
 - type: entity
   name: slice of apple pie
@@ -85,11 +97,14 @@
       - apple
   - type: Sprite
     layers:
-    - state: plate-small
-    - state: plate-slice-shading
     - state: plain-slice
     - state: alpha-slice-filling
       color: orange
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
+    - Slice
 # Tastes like pie, apple.
 
 - type: entity
@@ -120,9 +135,7 @@
       - sweet
       - nutty
   - type: Sprite
-    layers:
-    - state: plate-small
-    - state: baklava-slice
+    state: baklava-slice
 # Tastes like pie, nuts.
 
 - type: entity
@@ -141,6 +154,9 @@
     - state: tin
     - state: plain
   - type: CreamPie
+  - type: ThrowingAngle
+    angle: 180
+  - type: LandAtCursor
   - type: ContainerContainer
     containers:
       payloadSlot: !type:ContainerSlot
@@ -149,11 +165,38 @@
       payloadSlot:
         whitelist:
           components:
-          - OnUseTimerTrigger
-        insertSound: 
+          - TimerTrigger
+        insertSound:
           path: /Audio/Weapons/Guns/Empty/empty.ogg
-        ejectSound: 
+        ejectSound:
           path: /Audio/Weapons/Guns/Empty/empty.ogg
+        swap: false
+        disableEject: true
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
+  - type: SliceableFood
+    slice: FoodPieBananaCreamSlice
+
+- type: entity
+  name: slice of banana cream pie
+  parent: FoodPieSliceBase
+  id: FoodPieBananaCreamSlice
+  description: Just like back home, on clown planet! HONK!
+  components:
+  - type: FlavorProfile
+    flavors:
+      - sweet
+      - banana
+      - creamy
+  - type: Sprite
+    state: bananapie-slice
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
+    - Slice
 # Tastes like pie, cream, banana.
 
 - type: entity
@@ -165,8 +208,7 @@
   - type: FlavorProfile
     flavors:
       - sweet
-      - banana
-      - creamy
+      - berry
   - type: Sprite
     layers:
     - state: tin
@@ -174,6 +216,10 @@
     - state: berryclafoutis
   - type: SliceableFood
     slice: FoodPieClafoutisSlice
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
 
 - type: entity
   name: slice of berry clafoutis
@@ -183,13 +229,17 @@
   - type: FlavorProfile
     flavors:
       - sweet
+      - berry
   - type: Sprite
     layers:
-    - state: plate-small
-    - state: plate-slice-shading
     - state: plain-slice
     - state: alpha-slice-filling
       color: pink
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
+    - Slice
 # Tastes like pie, blackberries.
 
 - type: entity
@@ -207,6 +257,10 @@
     - state: cherry
   - type: SliceableFood
     slice: FoodPieCherrySlice
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
 
 - type: entity
   name: slice of cherry pie
@@ -218,11 +272,14 @@
       - sweet
   - type: Sprite
     layers:
-    - state: plate-small
-    - state: plate-slice-shading
     - state: plain-slice
     - state: alpha-slice-filling
       color: red
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
+    - Slice
 # Tastes like pie, cherries.
 
 - type: entity
@@ -240,6 +297,10 @@
     - state: meat
   - type: SliceableFood
     slice: FoodPieMeatSlice
+  - type: Tag
+    tags:
+    - Meat
+    - Pie
 
 - type: entity
   name: slice of meat pie
@@ -251,12 +312,52 @@
       - meaty
   - type: Sprite
     layers:
-    - state: plate-small
-    - state: plate-slice-shading
     - state: plain-slice
     - state: alpha-slice-filling
       color: brown
+  - type: Tag
+    tags:
+    - Meat
+    - Pie
+    - Slice
 # Tastes like pie, meat.
+
+- type: entity
+  name: pumpkin pie
+  parent: FoodPieBase
+  id: FoodPiePumpkin
+  description: Someone should turn this into a latte!
+  components:
+  - type: FlavorProfile
+    flavors:
+      - sweet
+      - pumpkin
+  - type: Sprite
+    layers:
+    - state: tin
+    - state: pumpkin
+  - type: SliceableFood
+    slice: FoodPiePumpkinSlice
+  - type: Tag
+    tags:
+    - Pie
+
+- type: entity
+  name: slice of pumpkin pie
+  parent: FoodPieSliceBase
+  id: FoodPiePumpkinSlice
+  components:
+  - type: FlavorProfile
+    flavors:
+      - sweet
+      - pumpkin
+  - type: Sprite
+    layers:
+    - state: pumpkin-slice
+  - type: Tag
+    tags:
+    - Pie
+    - Slice
 
 - type: entity
   name: xeno pie
@@ -266,13 +367,17 @@
   - type: FlavorProfile
     flavors:
       - meaty
-      - acidic
+      - acid
   - type: Sprite
     layers:
     - state: tin
     - state: xeno
   - type: SliceableFood
     slice: FoodPieXenoSlice
+  - type: Tag
+    tags:
+    - Meat
+    - Pie
 
 - type: entity
   name: slice of xeno pie
@@ -282,14 +387,17 @@
   - type: FlavorProfile
     flavors:
       - meaty
-      - acidic
+      - acid
   - type: Sprite
     layers:
-    - state: plate-small
-    - state: plate-slice-shading
     - state: plain-slice
     - state: alpha-slice-filling
       color: green
+  - type: Tag
+    tags:
+    - Meat
+    - Pie
+    - Slice
 # Tastes like pie, meat, acid.
 
 - type: entity
@@ -318,12 +426,41 @@
       - cold
   - type: Sprite
     layers:
-    - state: plate-small
-    - state: plate-slice-shading
     - state: plain-slice
     - state: alpha-slice-filling
       color: blue
 # Tastes like pie, mint.
+
+- type: entity
+  name: mime tart
+  parent: FoodPieBase
+  id: FoodTartMime
+  description: "\"      \""
+  components:
+  - type: FlavorProfile
+    flavors:
+      - nothing
+  - type: Sprite
+    state: mime
+  - type: Item
+    heldPrefix: mime
+  - type: SliceableFood
+    slice: FoodTartMimeSlice
+
+- type: entity
+  name: slice of mime tart
+  parent: FoodPieSliceBase
+  id: FoodTartMimeSlice
+  components:
+  - type: FlavorProfile
+    flavors:
+      - nothing
+  - type: Sprite
+    layers:
+    - state: mimetart-slice
+  - type: Item
+    heldPrefix: mime
+# Tastes like nothing.
 
 # No Slice
 
@@ -337,9 +474,7 @@
     flavors:
       - mushroom
   - type: Sprite
-    layers:
-    - state: plate
-    - state: amanita
+    state: amanita
   - type: SolutionContainerManager
     solutions:
       food:
@@ -363,9 +498,7 @@
     flavors:
       - mushroom
   - type: Sprite
-    layers:
-    - state: plate
-    - state: plump
+    state: plump
 # Tastes like pie, mushrooms.
 
 # Tart
@@ -379,30 +512,24 @@
   - type: FlavorProfile
     flavors:
       - sweet
-  - type: Food
-    trash: FoodPlateSmall
   - type: Sprite
-    layers:
-    - state: plate-tart
-    - state: grape
+    state: grape
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        maxVol: 30
+        reagents:
+        - ReagentId: Nutriment
+          Quantity: 15
+        - ReagentId: Vitamin
+          Quantity: 5
+        - ReagentId: Sugar
+          Quantity: 5
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
 # Tastes like tart, grape.
-
-- type: entity
-  name: mime tart
-  parent: FoodPieBase
-  id: FoodTartMime
-  description: "\"      \""
-  components:
-  - type: FlavorProfile
-    flavors:
-      - nothing
-  - type: Food
-    trash: FoodPlateSmall
-  - type: Sprite
-    layers:
-    - state: plate-tart
-    - state: mime
-# Tastes like nothing.
 
 - type: entity
   name: golden apple streusel tart
@@ -413,12 +540,12 @@
   - type: FlavorProfile
     flavors:
       - apple
-  - type: Food
-    trash: FoodPlateSmall
   - type: Sprite
-    layers:
-    - state: plate-tart
-    - state: gapple
+    state: gapple
+  - type: Tag
+    tags:
+    - Fruit
+    - Pie
 # Tastes like tart, apple, expensive metal.
 
 - type: entity
@@ -430,19 +557,15 @@
   - type: FlavorProfile
     flavors:
       - chocolate
-  - type: Food
-    trash: FoodPlateSmall
   - type: Sprite
-    layers:
-    - state: plate-tart
-    - state: cocolava
+    state: cocolava
   - type: SolutionContainerManager
     solutions:
       food:
-        maxVol: 26
+        maxVol: 35
         reagents:
         - ReagentId: Nutriment
-          Quantity: 15
+          Quantity: 25
         - ReagentId: Theobromine
           Quantity: 2
 # Tastes like tart, dark chocolate.

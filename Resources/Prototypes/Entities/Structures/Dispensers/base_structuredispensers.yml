@@ -1,7 +1,7 @@
-﻿- type: entity
+- type: entity
   abstract: true
   id: ReagentDispenserBase
-  parent: ConstructibleMachine
+  parent: SmallConstructibleMachine
   placement:
     mode: SnapgridCenter
   components:
@@ -30,12 +30,14 @@
   - type: ActivatableUIRequiresPower
   - type: UserInterface
     interfaces:
-    - key: enum.ReagentDispenserUiKey.Key
-      type: ReagentDispenserBoundUserInterface
+      enum.ReagentDispenserUiKey.Key:
+        type: ReagentDispenserBoundUserInterface
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
   - type: Anchorable
   - type: Pullable
   - type: Damageable
-    damageContainer: Inorganic
+    damageContainer: StructuralInorganic
     damageModifierSet: Metallic
   - type: Destructible
     thresholds:
@@ -53,21 +55,27 @@
         acts: ["Destruction"]
       - !type:PlaySoundBehavior
         sound:
-          path: /Audio/Effects/metalbreak.ogg
+          collection: MetalGlassBreak
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,19,5
   - type: ReagentDispenser
+    beakerSlot:
+      whitelistFailPopup: reagent-dispenser-component-cannot-put-entity-message
+      whitelist:
+        components:
+        - FitsInDispenser
+      priority: 9
   - type: ItemSlots
-    slots:
-      beakerSlot:
-        whitelistFailPopup: reagent-dispenser-component-cannot-put-entity-message
-        whitelist:
-          components:
-          - FitsInDispenser
   - type: ContainerContainer
     containers:
       machine_board: !type:Container
       machine_parts: !type:Container
       beakerSlot: !type:ContainerSlot
-  - type: StaticPrice
-    price: 1000
-  - type: Wires
+      storagebase: !type:Container
   - type: WiresPanel
+  - type: EmptyOnMachineDeconstruct
+    containers:
+    - storagebase
+    - beakerSlot

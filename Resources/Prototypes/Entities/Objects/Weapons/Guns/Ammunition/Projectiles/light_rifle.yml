@@ -1,8 +1,8 @@
 - type: entity
-  id: BulletLightRifle
-  name: bullet (.20 rifle)
   parent: BaseBullet
-  noSpawn: true
+  id: BulletLightRifle
+  categories: [ HideSpawnMenu ]
+  name: bullet (.30 rifle)
   components:
   - type: Projectile
     damage:
@@ -10,21 +10,10 @@
         Piercing: 19
 
 - type: entity
-  id: BulletLightRifleHighVelocity
-  name: bullet (.20 rifle high-velocity)
-  parent: BaseBulletHighVelocity
-  noSpawn: true
-  components:
-  - type: Projectile
-    damage:
-      types:
-        Piercing: 21
-
-- type: entity
-  id: BulletLightRiflePractice
-  name: bullet (.20 rifle practice)
   parent: BaseBulletPractice
-  noSpawn: true
+  id: BulletLightRiflePractice
+  categories: [ HideSpawnMenu ]
+  name: bullet (.30 rifle practice)
   components:
   - type: Projectile
     damage:
@@ -32,12 +21,25 @@
         Blunt: 2
 
 - type: entity
-  id: BulletLightRifleRubber
-  name: bullet (.20 rifle rubber)
-  parent: BaseBulletRubber
-  noSpawn: true
+  parent: BaseBulletIncendiary
+  id: BulletLightRifleIncendiary
+  categories: [ HideSpawnMenu ]
+  name: bullet (.30 rifle incendiary)
   components:
   - type: Projectile
     damage:
       types:
-        Blunt: 3
+        Piercing: 14
+        Heat: 5
+
+- type: entity
+  parent: BaseBulletUranium
+  id: BulletLightRifleUranium
+  categories: [ HideSpawnMenu ]
+  name: bullet (.30 rifle uranium)
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Radiation: 9
+        Piercing: 10

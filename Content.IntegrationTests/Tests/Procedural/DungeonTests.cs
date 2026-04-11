@@ -1,23 +1,22 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
+using Content.IntegrationTests.Fixtures;
 using Content.Server.Procedural;
 using Content.Shared.Procedural;
-using NUnit.Framework;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Procedural;
 
 [TestOf(typeof(DungeonSystem))]
-public sealed class DungeonTests
+public sealed class DungeonTests : GameTest
 {
     [Test]
     public async Task TestDungeonRoomPackBounds()
     {
-        await using var pairTracker = await PoolManager.GetServerClient(new PoolSettings{NoClient = true});
-        var protoManager = pairTracker.Pair.Server.ResolveDependency<IPrototypeManager>();
+        var pair = Pair;
+        var protoManager = pair.Server.ResolveDependency<IPrototypeManager>();
 
-        await pairTracker.Pair.Server.WaitAssertion(() =>
+        await pair.Server.WaitAssertion(() =>
         {
             var sizes = new HashSet<Vector2i>();
 
@@ -57,17 +56,15 @@ public sealed class DungeonTests
                 }
             }
         });
-
-        await pairTracker.CleanReturnAsync();
     }
 
     [Test]
     public async Task TestDungeonPresets()
     {
-        await using var pairTracker = await PoolManager.GetServerClient(new PoolSettings{NoClient = true});
-        var protoManager = pairTracker.Pair.Server.ResolveDependency<IPrototypeManager>();
+        var pair = Pair;
+        var protoManager = pair.Server.ResolveDependency<IPrototypeManager>();
 
-        await pairTracker.Pair.Server.WaitAssertion(() =>
+        await pair.Server.WaitAssertion(() =>
         {
             var sizes = new HashSet<Vector2i>();
 
@@ -86,13 +83,13 @@ public sealed class DungeonTests
                     // Assert that anything exists at this size
                     var rotated = new Vector2i(pack.Size.Y, pack.Size.X);
 
-                    Assert.That(sizes.Contains(pack.Size) || sizes.Contains(rotated), $"Didn't find any dungeon room prototypes for {pack.Size} for {preset.ID} index {i}");
-
-                    Assert.That(pack.Bottom, Is.GreaterThanOrEqualTo(0), "All dungeon room packs need their y-axis to be above 0!");
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(sizes.Contains(pack.Size) || sizes.Contains(rotated), $"Didn't find any dungeon room prototypes for {pack.Size} for {preset.ID} index {i}");
+                        Assert.That(pack.Bottom, Is.GreaterThanOrEqualTo(0), "All dungeon room packs need their y-axis to be above 0!");
+                    });
                 }
             }
         });
-
-        await pairTracker.CleanReturnAsync();
     }
 }

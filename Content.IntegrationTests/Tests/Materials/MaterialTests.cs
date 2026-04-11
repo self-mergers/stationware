@@ -1,11 +1,9 @@
 #nullable enable
-using NUnit.Framework;
-using System.Threading.Tasks;
+using Content.IntegrationTests.Fixtures;
 using Content.Server.Stack;
 using Content.Shared.Stacks;
 using Content.Shared.Materials;
 using Robust.Shared.GameObjects;
-using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests.Materials
@@ -17,20 +15,20 @@ namespace Content.IntegrationTests.Tests.Materials
     [TestFixture]
     [TestOf(typeof(StackSystem))]
     [TestOf(typeof(MaterialPrototype))]
-    public sealed class MaterialPrototypeSpawnsStackMaterialTest
+    public sealed class MaterialPrototypeSpawnsStackMaterialTest : GameTest
     {
         [Test]
         public async Task MaterialPrototypeSpawnsStackMaterial()
         {
-            await using var pairTracker = await PoolManager.GetServerClient(new PoolSettings{NoClient = true});
-            var server = pairTracker.Pair.Server;
+            var pair = Pair;
+            var server = pair.Server;
             await server.WaitIdleAsync();
 
-            var mapManager = server.ResolveDependency<IMapManager>();
+            var mapSystem = server.System<SharedMapSystem>();
             var prototypeManager = server.ResolveDependency<IPrototypeManager>();
             var entityManager = server.ResolveDependency<IEntityManager>();
 
-            var testMap = await PoolManager.CreateTestMap(pairTracker);
+            var testMap = await pair.CreateTestMap();
 
             await server.WaitAssertion(() =>
             {
@@ -41,7 +39,7 @@ namespace Content.IntegrationTests.Tests.Materials
                 {
                     foreach (var proto in allMaterialProtos)
                     {
-                        if (proto.StackEntity == "")
+                        if (proto.StackEntity == null)
                             continue;
 
                         var spawned = entityManager.SpawnEntity(proto.StackEntity, coords);
@@ -57,14 +55,12 @@ namespace Content.IntegrationTests.Tests.Materials
                             $"{proto.ID} material has no stack prototype");
 
                         if (stackProto != null)
-                            Assert.That(proto.StackEntity, Is.EqualTo(stackProto.Spawn));
+                            Assert.That(proto.StackEntity, Is.EqualTo(stackProto.Spawn.Id));
                     }
                 });
 
-                mapManager.DeleteMap(testMap.MapId);
+                mapSystem.DeleteMap(testMap.MapId);
             });
-
-            await pairTracker.CleanReturnAsync();
         }
     }
 }

@@ -13,7 +13,6 @@
     ports:
       - CloningPodReceiver
   - type: Sprite
-    netsync: false
     sprite: Structures/Machines/cloning.rsi
     snapCardinals: true
     layers:
@@ -21,17 +20,6 @@
         map: ["base"]
   - type: Physics
     bodyType: Static
-  - type: Fixtures
-    fixtures:
-      fix1:
-        shape:
-          !type:PhysShapeAabb
-          bounds: "-0.25,-0.5,0.25,0.5"
-        density: 190
-        mask:
-        - MachineMask
-        layer:
-        - MachineLayer
   - type: Construction
     graph: Machine
     node: machine
@@ -43,7 +31,7 @@
     containers:
       - clonepod-bodyContainer
   - type: Damageable
-    damageContainer: Inorganic
+    damageContainer: StructuralInorganic
     damageModifierSet: StrongMetallic
   - type: Destructible
     thresholds:
@@ -51,6 +39,9 @@
         !type:DamageTrigger
         damage: 100
       behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalGlassBreak
       - !type:ChangeConstructionNodeBehavior
         node: machineFrame
       - !type:DoActsBehavior
@@ -61,9 +52,6 @@
     materialWhiteList:
     - Biomass
   - type: WiresPanel
-  - type: Wires
-    BoardName: "CloningPod"
-    LayoutId: CloningPod
   - type: ApcPowerReceiver
     powerLoad: 200 #Receives most of its power from the console
   - type: Appearance
@@ -83,3 +71,6 @@
       machine_board: !type:Container
       machine_parts: !type:Container
       clonepod-bodyContainer: !type:ContainerSlot
+  - type: GuideHelp
+    guides:
+    - Cloning

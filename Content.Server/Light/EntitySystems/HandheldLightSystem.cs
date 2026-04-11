@@ -1,37 +1,37 @@
 using Content.Server.Actions;
 using Content.Server.Popups;
-using Content.Server.PowerCell;
 using Content.Shared.Actions;
-using Content.Shared.Actions.ActionTypes;
-using Content.Shared.Examine;
 using Content.Shared.Interaction;
 using Content.Shared.Light;
+using Content.Shared.Light.Components;
+using Content.Shared.Power.EntitySystems;
+using Content.Shared.PowerCell;
 using Content.Shared.Rounding;
 using Content.Shared.Toggleable;
-using Content.Shared.Verbs;
 using JetBrains.Annotations;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
 using Robust.Shared.GameStates;
-using Robust.Shared.Player;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
 namespace Content.Server.Light.EntitySystems
 {
-    [UsedImplicitly]
     public sealed class HandheldLightSystem : SharedHandheldLightSystem
     {
+        [Dependency] private readonly ActionsSystem _actions = default!;
+        [Dependency] private readonly ActionContainerSystem _actionContainer = default!;
         [Dependency] private readonly PopupSystem _popup = default!;
         [Dependency] private readonly PowerCellSystem _powerCell = default!;
-        [Dependency] private readonly IPrototypeManager _proto = default!;
-        [Dependency] private readonly SharedAudioSystem _audio = default!;
+        [Dependency] private readonly SharedBatterySystem _battery = default!;
         [Dependency] private readonly SharedAppearanceSystem _appearance = default!;
+        [Dependency] private readonly SharedAudioSystem _audio = default!;
+        [Dependency] private readonly SharedPointLightSystem _lights = default!;
 
         // TODO: Ideally you'd be able to subscribe to power stuff to get events at certain percentages.. or something?
         // But for now this will be better anyway.
-        private readonly HashSet<HandheldLightComponent> _activeLights = new();
+        private readonly HashSet<Entity<HandheldLightComponent>> _activeLights = new();
 
         public override void Initialize()
         {
@@ -40,8 +40,9 @@ namespace Content.Server.Light.EntitySystems
             SubscribeLocalEvent<HandheldLightComponent, ComponentRemove>(OnRemove);
             SubscribeLocalEvent<HandheldLightComponent, ComponentGetState>(OnGetState);
 
-            SubscribeLocalEvent<HandheldLightComponent, ExaminedEvent>(OnExamine);
-            SubscribeLocalEvent<HandheldLightComponent, GetVerbsEvent<ActivationVerb>>(AddToggleLightVerb);
+            SubscribeLocalEvent<HandheldLightComponent, MapInitEvent>(OnMapInit);
+            SubscribeLocalEvent<HandheldLightComponent, ComponentShutdown>(OnShutdown);
+
 
             SubscribeLocalEvent<HandheldLightComponent, ActivateInWorldEvent>(OnActivate);
 
@@ -52,79 +53,81 @@ namespace Content.Server.Light.EntitySystems
             SubscribeLocalEvent<HandheldLightComponent, EntRemovedFromContainerMessage>(OnEntRemoved);
         }
 
-        private void OnEntInserted(
-            EntityUid uid,
-            HandheldLightComponent component,
-            EntInsertedIntoContainerMessage args)
+        private void OnEntInserted(Entity<HandheldLightComponent> ent, ref EntInsertedIntoContainerMessage args)
         {
             // Not guaranteed to be the correct container for our slot, I don't care.
-            UpdateLevel(uid, component);
+            UpdateLevel(ent);
         }
 
-        private void OnEntRemoved(
-            EntityUid uid,
-            HandheldLightComponent component,
-            EntRemovedFromContainerMessage args)
+        private void OnEntRemoved(Entity<HandheldLightComponent> ent, ref EntRemovedFromContainerMessage args)
         {
             // Ditto above
-            UpdateLevel(uid, component);
+            UpdateLevel(ent);
         }
 
         private void OnGetActions(EntityUid uid, HandheldLightComponent component, GetItemActionsEvent args)
         {
-            if (component.ToggleAction == null
-                && _proto.TryIndex(component.ToggleActionId, out InstantActionPrototype? act))
-            {
-                component.ToggleAction = new(act);
-            }
-
-            if (component.ToggleAction != null)
-                args.Actions.Add(component.ToggleAction);
+            args.AddAction(ref component.ToggleActionEntity, component.ToggleAction);
         }
 
-        private void OnToggleAction(EntityUid uid, HandheldLightComponent component, ToggleActionEvent args)
+        private void OnToggleAction(Entity<HandheldLightComponent> ent, ref ToggleActionEvent args)
         {
             if (args.Handled)
                 return;
 
-            if (component.Activated)
-                TurnOff(uid, component);
+            if (ent.Comp.Activated)
+                TurnOff(ent);
             else
-                TurnOn(args.Performer, uid, component);
+                TurnOn(args.Performer, ent);
 
             args.Handled = true;
         }
 
-        private void OnGetState(EntityUid uid, HandheldLightComponent component, ref ComponentGetState args)
+        private void OnGetState(Entity<HandheldLightComponent> ent, ref ComponentGetState args)
         {
-            args.State = new HandheldLightComponent.HandheldLightComponentState(component.Activated, GetLevel(uid, component));
+            args.State = new HandheldLightComponent.HandheldLightComponentState(ent.Comp.Activated, GetLevel(ent));
         }
 
-        private byte? GetLevel(EntityUid uid, HandheldLightComponent component)
+        private void OnMapInit(Entity<HandheldLightComponent> ent, ref MapInitEvent args)
+        {
+            var component = ent.Comp;
+            _actionContainer.EnsureAction(ent, ref component.ToggleActionEntity, component.ToggleAction);
+            _actions.AddAction(ent, ref component.SelfToggleActionEntity, component.ToggleAction);
+        }
+
+        private void OnShutdown(EntityUid uid, HandheldLightComponent component, ComponentShutdown args)
+        {
+            _actions.RemoveAction(uid, component.ToggleActionEntity);
+            _actions.RemoveAction(uid, component.SelfToggleActionEntity);
+        }
+
+        private byte? GetLevel(Entity<HandheldLightComponent> ent)
         {
             // Curently every single flashlight has the same number of levels for status and that's all it uses the charge for
             // Thus we'll just check if the level changes.
 
-            if (!_powerCell.TryGetBatteryFromSlot(uid, out var battery))
+            if (!_powerCell.TryGetBatteryFromSlotOrEntity(ent.Owner, out var battery))
                 return null;
 
-            if (MathHelper.CloseToPercent(battery.CurrentCharge, 0) || component.Wattage > battery.CurrentCharge)
+            var currentCharge = _battery.GetCharge(battery.Value.AsNullable());
+
+            if (MathHelper.CloseToPercent(currentCharge, 0) || ent.Comp.Wattage > currentCharge)
                 return 0;
 
-            return (byte?) ContentHelpers.RoundToNearestLevels(battery.CurrentCharge / battery.MaxCharge * 255, 255, HandheldLightComponent.StatusLevels);
+            return (byte?)ContentHelpers.RoundToNearestLevels(currentCharge / battery.Value.Comp.MaxCharge * 255, 255, HandheldLightComponent.StatusLevels);
         }
 
-        private void OnRemove(EntityUid uid, HandheldLightComponent component, ComponentRemove args)
+        private void OnRemove(Entity<HandheldLightComponent> ent, ref ComponentRemove args)
         {
-            _activeLights.Remove(component);
+            _activeLights.Remove(ent);
         }
 
-        private void OnActivate(EntityUid uid, HandheldLightComponent component, ActivateInWorldEvent args)
+        private void OnActivate(Entity<HandheldLightComponent> ent, ref ActivateInWorldEvent args)
         {
-            if (args.Handled)
+            if (args.Handled || !args.Complex || !ent.Comp.ToggleOnInteract)
                 return;
 
-            if (ToggleStatus(args.User, uid, component))
+            if (ToggleStatus(args.User, ent))
                 args.Handled = true;
         }
 
@@ -132,16 +135,9 @@ namespace Content.Server.Light.EntitySystems
         ///     Illuminates the light if it is not active, extinguishes it if it is active.
         /// </summary>
         /// <returns>True if the light's status was toggled, false otherwise.</returns>
-        public bool ToggleStatus(EntityUid user, EntityUid uid, HandheldLightComponent component)
+        public bool ToggleStatus(EntityUid user, Entity<HandheldLightComponent> ent)
         {
-            return component.Activated ? TurnOff(uid, component) : TurnOn(user, uid, component);
-        }
-
-        private void OnExamine(EntityUid uid, HandheldLightComponent component, ExaminedEvent args)
-        {
-            args.PushMarkup(component.Activated
-                ? Loc.GetString("handheld-light-component-on-examine-is-on-message")
-                : Loc.GetString("handheld-light-component-on-examine-is-off-message"));
+            return ent.Comp.Activated ? TurnOff(ent) : TurnOn(user, ent);
         }
 
         public override void Shutdown()
@@ -150,22 +146,24 @@ namespace Content.Server.Light.EntitySystems
             _activeLights.Clear();
         }
 
+        // TODO: Very important: Make this charge rate based instead of instantly removing charge each update step.
+        // See BatteryComponent
         public override void Update(float frameTime)
         {
-            var toRemove = new RemQueue<HandheldLightComponent>();
+            var toRemove = new RemQueue<Entity<HandheldLightComponent>>();
 
             foreach (var handheld in _activeLights)
             {
-                var uid = handheld.Owner;
-
-                if (handheld.Deleted)
+                if (handheld.Comp.Deleted)
                 {
                     toRemove.Add(handheld);
                     continue;
                 }
 
-                if (Paused(uid)) continue;
-                TryUpdate(uid, handheld, frameTime);
+                if (Paused(handheld))
+                    continue;
+
+                TryUpdate(handheld, frameTime);
             }
 
             foreach (var light in toRemove)
@@ -174,48 +172,31 @@ namespace Content.Server.Light.EntitySystems
             }
         }
 
-        private void AddToggleLightVerb(EntityUid uid, HandheldLightComponent component, GetVerbsEvent<ActivationVerb> args)
+        public override bool TurnOff(Entity<HandheldLightComponent> ent, bool makeNoise = true)
         {
-            if (!args.CanAccess || !args.CanInteract)
-                return;
-
-            ActivationVerb verb = new()
-            {
-                Text = Loc.GetString("verb-common-toggle-light"),
-                Icon = new SpriteSpecifier.Texture(new ("/Textures/Interface/VerbIcons/light.svg.192dpi.png")),
-                Act = component.Activated
-                    ? () => TurnOff(uid, component)
-                    : () => TurnOn(args.User, uid,  component)
-            };
-
-            args.Verbs.Add(verb);
-        }
-
-        public bool TurnOff(EntityUid uid, HandheldLightComponent component, bool makeNoise = true)
-        {
-            if (!component.Activated || !TryComp<PointLightComponent>(uid, out var pointLightComponent))
+            if (!ent.Comp.Activated || !_lights.TryGetLight(ent, out var pointLightComponent))
             {
                 return false;
             }
 
-            pointLightComponent.Enabled = false;
-            SetActivated(uid, false, component, makeNoise);
-            component.Level = null;
-            _activeLights.Remove(component);
+            _lights.SetEnabled(ent, false, pointLightComponent);
+            SetActivated(ent, false, ent, makeNoise);
+            ent.Comp.Level = null;
+            _activeLights.Remove(ent);
             return true;
         }
 
-        public bool TurnOn(EntityUid user, EntityUid uid, HandheldLightComponent component)
+        public override bool TurnOn(EntityUid user, Entity<HandheldLightComponent> uid)
         {
-            if (component.Activated || !TryComp<PointLightComponent>(uid, out var pointLightComponent))
+            var component = uid.Comp;
+            if (component.Activated || !_lights.TryGetLight(uid, out var pointLightComponent))
             {
                 return false;
             }
 
-            if (!_powerCell.TryGetBatteryFromSlot(uid, out var battery) &&
-                !TryComp(uid, out battery))
+            if (!_powerCell.TryGetBatteryFromSlotOrEntity(uid.Owner, out var battery))
             {
-                _audio.PlayPvs(_audio.GetSound(component.TurnOnFailSound), uid);
+                _audio.PlayPvs(_audio.ResolveSound(component.TurnOnFailSound), uid);
                 _popup.PopupEntity(Loc.GetString("handheld-light-component-cell-missing-message"), uid, user);
                 return false;
             }
@@ -223,37 +204,37 @@ namespace Content.Server.Light.EntitySystems
             // To prevent having to worry about frame time in here.
             // Let's just say you need a whole second of charge before you can turn it on.
             // Simple enough.
-            if (component.Wattage > battery.CurrentCharge)
+            if (component.Wattage > _battery.GetCharge(battery.Value.AsNullable()))
             {
-                _audio.PlayPvs(_audio.GetSound(component.TurnOnFailSound), uid);
+                _audio.PlayPvs(_audio.ResolveSound(component.TurnOnFailSound), uid);
                 _popup.PopupEntity(Loc.GetString("handheld-light-component-cell-dead-message"), uid, user);
                 return false;
             }
 
-            pointLightComponent.Enabled = true;
+            _lights.SetEnabled(uid, true, pointLightComponent);
             SetActivated(uid, true, component, true);
-            _activeLights.Add(component);
+            _activeLights.Add(uid);
 
             return true;
         }
 
-        public void TryUpdate(EntityUid uid, HandheldLightComponent component, float frameTime)
+        public void TryUpdate(Entity<HandheldLightComponent> uid, float frameTime)
         {
-            if (!_powerCell.TryGetBatteryFromSlot(uid, out var battery) &&
-                !TryComp(uid, out battery))
+            var component = uid.Comp;
+            if (!_powerCell.TryGetBatteryFromSlotOrEntity(uid.Owner, out var battery))
             {
-                TurnOff(uid, component, false);
+                TurnOff(uid, false);
                 return;
             }
 
             var appearanceComponent = EntityManager.GetComponentOrNull<AppearanceComponent>(uid);
 
-            var fraction = battery.CurrentCharge / battery.MaxCharge;
-            if (fraction >= 0.30)
+            var chargeFraction = _battery.GetChargeLevel(battery.Value.AsNullable());
+            if (chargeFraction >= 0.30)
             {
                 _appearance.SetData(uid, HandheldLightVisuals.Power, HandheldLightPowerStates.FullPower, appearanceComponent);
             }
-            else if (fraction >= 0.10)
+            else if (chargeFraction >= 0.10)
             {
                 _appearance.SetData(uid, HandheldLightVisuals.Power, HandheldLightPowerStates.LowPower, appearanceComponent);
             }
@@ -262,21 +243,21 @@ namespace Content.Server.Light.EntitySystems
                 _appearance.SetData(uid, HandheldLightVisuals.Power, HandheldLightPowerStates.Dying, appearanceComponent);
             }
 
-            if (component.Activated && !battery.TryUseCharge(component.Wattage * frameTime))
-                TurnOff(uid, component, false);
+            if (component.Activated && !_battery.TryUseCharge(battery.Value.AsNullable(), component.Wattage * frameTime))
+                TurnOff(uid, false);
 
-            UpdateLevel(uid, component);
+            UpdateLevel(uid);
         }
 
-        private void UpdateLevel(EntityUid uid, HandheldLightComponent comp)
+        private void UpdateLevel(Entity<HandheldLightComponent> ent)
         {
-            var level = GetLevel(uid, comp);
+            var level = GetLevel(ent);
 
-            if (level == comp.Level)
+            if (level == ent.Comp.Level)
                 return;
 
-            comp.Level = level;
-            Dirty(comp);
+            ent.Comp.Level = level;
+            Dirty(ent);
         }
     }
 }

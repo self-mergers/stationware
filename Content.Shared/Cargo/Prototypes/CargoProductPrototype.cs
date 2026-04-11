@@ -1,20 +1,36 @@
-﻿using Robust.Shared.Prototypes;
+using Robust.Shared.Containers;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.Array;
 using Robust.Shared.Utility;
 
 namespace Content.Shared.Cargo.Prototypes
 {
-    [NetSerializable, Serializable, Prototype("cargoProduct")]
-    public sealed class CargoProductPrototype : IPrototype
+    [Prototype]
+    public sealed partial class CargoProductPrototype : IPrototype, IInheritingPrototype
     {
-        [DataField("name")] private string _name = string.Empty;
+        /// <inheritdoc />
+        [ParentDataField(typeof(AbstractPrototypeIdArraySerializer<CargoProductPrototype>))]
+        public string[]? Parents { get; private set; }
 
-        [DataField("description")] private string _description = string.Empty;
+        /// <inheritdoc />
+        [NeverPushInheritance]
+        [AbstractDataField]
+        public bool Abstract { get; private set; }
+
+        [DataField("name")]
+        private LocId? _nameLoc;
+
+        private string _name = string.Empty;
+
+        [DataField("description")]
+        private LocId? _descLoc;
+
+        private string _description = string.Empty;
 
         [ViewVariables]
         [IdDataField]
-        public string ID { get; } = default!;
+        public string ID { get; private set; } = default!;
 
         /// <summary>
         ///     Product name.
@@ -27,7 +43,11 @@ namespace Content.Shared.Cargo.Prototypes
                 if (_name.Trim().Length != 0)
                     return _name;
 
-                if (IoCManager.Resolve<IPrototypeManager>().TryIndex(Product, out EntityPrototype? prototype))
+                if (_nameLoc is { } nameLoc)
+                {
+                    _name = Loc.GetString(nameLoc);
+                }
+                else if (IoCManager.Resolve<IPrototypeManager>().Resolve(Product, out var prototype))
                 {
                     _name = prototype.Name;
                 }
@@ -47,7 +67,11 @@ namespace Content.Shared.Cargo.Prototypes
                 if (_description.Trim().Length != 0)
                     return _description;
 
-                if (IoCManager.Resolve<IPrototypeManager>().TryIndex(Product, out EntityPrototype? prototype))
+                if (_descLoc is { } descLoc)
+                {
+                    _description = Loc.GetString(descLoc);
+                }
+                else if (IoCManager.Resolve<IPrototypeManager>().Resolve(Product, out var prototype))
                 {
                     _description = prototype.Description;
                 }
@@ -59,31 +83,54 @@ namespace Content.Shared.Cargo.Prototypes
         /// <summary>
         ///     Texture path used in the CargoConsole GUI.
         /// </summary>
-        [DataField("icon")]
-        public SpriteSpecifier Icon { get; } = SpriteSpecifier.Invalid;
+        [DataField]
+        public SpriteSpecifier Icon { get; private set; } = SpriteSpecifier.Invalid;
 
         /// <summary>
-        ///     The prototype name of the product.
+        ///     The entity prototype ID of the product.
         /// </summary>
-        [DataField("product", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>))]
-        public string Product { get; } = string.Empty;
+        [DataField]
+        public EntProtoId Product { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// The entity to spawn and insert the product into. If null, just the product is spawned.
+        /// </summary>
+        [DataField]
+        public CargoProductContainer? Container;
 
         /// <summary>
         ///     The point cost of the product.
         /// </summary>
-        [DataField("cost")]
-        public int PointCost { get; }
+        [DataField]
+        public int Cost { get; private set; }
 
         /// <summary>
         ///     The prototype category of the product. (e.g. Engineering, Medical)
         /// </summary>
-        [DataField("category")]
-        public string Category { get; } = string.Empty;
+        [DataField]
+        public string Category { get; private set; } = string.Empty;
 
         /// <summary>
         ///     The prototype group of the product. (e.g. Contraband)
         /// </summary>
-        [DataField("group")]
-        public string Group { get; } = string.Empty;
+        [DataField]
+        public ProtoId<CargoMarketPrototype> Group { get; private set; } = "market";
+    }
+
+    /// <see cref="CargoProductPrototype.Container"/>
+    [DataDefinition, Serializable, NetSerializable]
+    public sealed partial class CargoProductContainer
+    {
+        /// <summary>
+        /// What entity to spawn as the container.
+        /// </summary>
+        [DataField(required: true)]
+        public EntProtoId<ContainerManagerComponent> Entity;
+
+        /// <summary>
+        /// What container in <see cref="Entity"/> the product should be inserted into.
+        /// </summary>
+        [DataField(required: true)]
+        public string ContainerId;
     }
 }

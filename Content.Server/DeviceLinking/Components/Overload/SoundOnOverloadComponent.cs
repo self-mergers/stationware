@@ -6,11 +6,11 @@ namespace Content.Server.DeviceLinking.Components.Overload;
 /// <summary>
 /// Plays a sound when a device link overloads.
 /// An overload happens when a device link sink is invoked to many times per tick
-/// and it raises a <see cref="Content.Server.DeviceLinking.Events.DeviceLinkOverloadedEvent"/>
+/// and it raises a <see cref="Content.Shared.DeviceLinking.Events.DeviceLinkOverloadedEvent"/>
 /// </summary>
 [RegisterComponent]
 [Access(typeof(DeviceLinkOverloadSystem))]
-public sealed class SoundOnOverloadComponent : Component
+public sealed partial class SoundOnOverloadComponent : Component
 {
     /// <summary>
     /// Sound to play when the device overloads

@@ -1,7 +1,10 @@
-namespace Content.Client.Paper;
+using System.Numerics;
+using Robust.Shared.Utility;
+
+namespace Content.Client.Paper.UI;
 
 [RegisterComponent]
-public sealed class PaperVisualsComponent : Component
+public sealed partial class PaperVisualsComponent : Component
 {
     /// <summary>
     ///     The path to the image which will be used as a background for the paper itself
@@ -54,6 +57,24 @@ public sealed class PaperVisualsComponent : Component
     public Box2 HeaderMargin = default;
 
     /// <summary>
+    /// A path to an image which will be used as a footer on the paper
+    /// </summary>
+    [DataField]
+    public ResPath? FooterImagePath;
+
+    /// <summary>
+    /// Modulate the footer image by this color
+    /// </summary>
+    [DataField]
+    public Color FooterImageModulate = Color.White;
+
+    /// <summary>
+    /// Any additional margin to add around the footer
+    /// </summary>
+    [DataField]
+    public Box2 FooterMargin = default;
+
+    /// <summary>
     ///     Path to an image to use as the background to the "content" of the paper
     ///     The header and actual written text will use this as a background. The
     ///     image will be tiled vertically with the property that the bottom of the
@@ -86,7 +107,7 @@ public sealed class PaperVisualsComponent : Component
     ///     Modulate the style's font by this color
     /// </summary>
     [DataField("fontAccentColor")]
-    public Color FontAccentColor = new Color(0x25, 0x25, 0x2a);
+    public Color FontAccentColor = new Color(223, 223, 213);
 
     /// <summary>
     ///     This can enforce that your paper has a limited area to write in.

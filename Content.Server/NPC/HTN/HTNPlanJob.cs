@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Robust.Shared.CPUJob.JobQueues;
 using Content.Server.NPC.HTN.PrimitiveTasks;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server.NPC.HTN;
 
@@ -11,9 +12,10 @@ namespace Content.Server.NPC.HTN;
 /// </summary>
 public sealed class HTNPlanJob : Job<HTNPlan>
 {
-    private readonly HTNSystem _htn;
-    private readonly HTNCompoundTask _rootTask;
+    private readonly HTNTask _rootTask;
     private NPCBlackboard _blackboard;
+
+    private IPrototypeManager _protoManager;
 
     /// <summary>
     /// Branch traversal of an existing plan (if applicable).
@@ -22,13 +24,13 @@ public sealed class HTNPlanJob : Job<HTNPlan>
 
     public HTNPlanJob(
         double maxTime,
-        HTNSystem htn,
-        HTNCompoundTask rootTask,
+        IPrototypeManager protoManager,
+        HTNTask rootTask,
         NPCBlackboard blackboard,
         List<int>? branchTraversal,
         CancellationToken cancellationToken = default) : base(maxTime, cancellationToken)
     {
-        _htn = htn;
+        _protoManager = protoManager;
         _rootTask = rootTask;
         _blackboard = blackboard;
         _branchTraversal = branchTraversal;
@@ -47,7 +49,6 @@ public sealed class HTNPlanJob : Job<HTNPlan>
 
         // branch traversal record. Whenever we find a new compound task this updates.
         var btrIndex = 0;
-        var btr = new List<int>();
 
         // For some tasks we may do something expensive or want to re-use the planning result.
         // e.g. pathfind to a target before deciding to attack it.
@@ -55,15 +56,20 @@ public sealed class HTNPlanJob : Job<HTNPlan>
         // hence we'll store it here.
         var appliedStates = new List<Dictionary<string, object>?>();
 
-        var tasksToProcess = new Queue<HTNTask>();
+        var tasksToProcess = new Stack<HTNTask>();
         var finalPlan = new List<HTNPrimitiveTask>();
-        tasksToProcess.Enqueue(_rootTask);
+        tasksToProcess.Push(_rootTask);
 
         // How many primitive tasks we've added since last record.
         var primitiveCount = 0;
 
-        while (tasksToProcess.TryDequeue(out var currentTask))
+        int tasksProcessed = 0;
+
+        while (tasksToProcess.TryPop(out var currentTask))
         {
+            if (tasksProcessed++ > _rootTask.MaximumTasks)
+                throw new Exception("HTN Planner exceeded maximum tasks");
+
             switch (currentTask)
             {
                 case HTNCompoundTask compound:
@@ -83,8 +89,6 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                             PrimitiveCount = primitiveCount,
                         });
 
-                        btr.Add(btrIndex);
-
                         // TODO: Early out if existing plan is better and save lots of time.
                         // my brain is not working rn AAA
 
@@ -94,7 +98,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                     }
                     else
                     {
-                        RestoreTolastDecomposedTask(decompHistory, tasksToProcess, appliedStates, finalPlan, ref primitiveCount, ref _blackboard, ref btrIndex, ref btr);
+                        RestoreTolastDecomposedTask(decompHistory, tasksToProcess, appliedStates, finalPlan, ref primitiveCount, ref _blackboard, ref btrIndex);
                     }
                     break;
                 case HTNPrimitiveTask primitive:
@@ -105,7 +109,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
                     }
                     else
                     {
-                        RestoreTolastDecomposedTask(decompHistory, tasksToProcess, appliedStates, finalPlan, ref primitiveCount, ref _blackboard, ref btrIndex, ref btr);
+                        RestoreTolastDecomposedTask(decompHistory, tasksToProcess, appliedStates, finalPlan, ref primitiveCount, ref _blackboard, ref btrIndex);
                     }
 
                     break;
@@ -157,13 +161,13 @@ public sealed class HTNPlanJob : Job<HTNPlan>
     /// <summary>
     /// Goes through each compound task branch and tries to find an appropriate one.
     /// </summary>
-    private bool TryFindSatisfiedMethod(HTNCompoundTask compound, Queue<HTNTask> tasksToProcess, NPCBlackboard blackboard, ref int mtrIndex)
+    private bool TryFindSatisfiedMethod(HTNCompoundTask compoundId, Stack<HTNTask> tasksToProcess, NPCBlackboard blackboard, ref int mtrIndex)
     {
-        var compBranches = _htn.CompoundBranches[compound];
+        var compound = _protoManager.Index<HTNCompoundPrototype>(compoundId.Task);
 
-        for (var i = mtrIndex; i < compound.Branches.Count; i++)
+        for (; mtrIndex < compound.Branches.Count; mtrIndex++)
         {
-            var branch = compound.Branches[i];
+            var branch = compound.Branches[mtrIndex];
             var isValid = true;
 
             foreach (var con in branch.Preconditions)
@@ -178,11 +182,9 @@ public sealed class HTNPlanJob : Job<HTNPlan>
             if (!isValid)
                 continue;
 
-            var branchTasks = compBranches[i];
-
-            foreach (var task in branchTasks)
+            foreach (var task in branch.Tasks.AsEnumerable().Reverse())
             {
-                tasksToProcess.Enqueue(task);
+                tasksToProcess.Push(task);
             }
 
             return true;
@@ -196,13 +198,12 @@ public sealed class HTNPlanJob : Job<HTNPlan>
     /// </summary>
     private void RestoreTolastDecomposedTask(
         Stack<DecompositionState> decompHistory,
-        Queue<HTNTask> tasksToProcess,
+        Stack<HTNTask> tasksToProcess,
         List<Dictionary<string, object>?> appliedStates,
         List<HTNPrimitiveTask> finalPlan,
         ref int primitiveCount,
         ref NPCBlackboard blackboard,
-        ref int mtrIndex,
-        ref List<int> btr)
+        ref int mtrIndex)
     {
         tasksToProcess.Clear();
 
@@ -214,15 +215,15 @@ public sealed class HTNPlanJob : Job<HTNPlan>
         mtrIndex = lastDecomp.BranchTraversal + 1;
 
         var count = finalPlan.Count;
+        var reduction = count - primitiveCount;
 
         // Final plan only has primitive tasks added to it so we can just remove the count we've tracked since the last decomp.
-        finalPlan.RemoveRange(count - primitiveCount, primitiveCount);
-        appliedStates.RemoveRange(count - primitiveCount, primitiveCount);
-        btr.RemoveRange(count - primitiveCount, primitiveCount);
+        finalPlan.RemoveRange(reduction, primitiveCount);
+        appliedStates.RemoveRange(reduction, primitiveCount);
 
         primitiveCount = lastDecomp.PrimitiveCount;
         blackboard = lastDecomp.Blackboard;
-        tasksToProcess.Enqueue(lastDecomp.CompoundTask);
+        tasksToProcess.Push(lastDecomp.CompoundTask);
     }
 
     /// <summary>
@@ -241,7 +242,7 @@ public sealed class HTNPlanJob : Job<HTNPlan>
         public int PrimitiveCount;
 
         /// <summary>
-        /// The compound task that owns this decomposition.
+        /// The task that owns this decomposition.
         /// </summary>
         public HTNCompoundTask CompoundTask = default!;
 

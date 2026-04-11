@@ -14,6 +14,14 @@
       - material: Steel
         amount: 2
         doAfter: 1
+    - to: signaller
+      steps:
+      - material: Steel
+        amount: 2
+        doAfter: 1
+      - material: Cable
+        amount: 1
+        doAfter: 1
     - to: trunk
       steps:
       - material: Steel
@@ -46,10 +54,32 @@
       - material: Steel
         amount: 2
         doAfter: 1
+    - to: xJunction
+      steps:
+      - material: Steel
+        amount: 2
+        doAfter: 1
     - to: bend
       steps:
       - material: Steel
         amount: 2
+        doAfter: 1
+    # DisposalSignalRouter
+    - to: signal_router
+      steps:
+      - material: Steel
+        amount: 2
+        doAfter: 1
+      - material: Cable
+        amount: 1
+        doAfter: 1
+    - to: signal_router_flipped
+      steps:
+      - material: Steel
+        amount: 2
+        doAfter: 1
+      - material: Cable
+        amount: 1
         doAfter: 1
   - node: broken
     entity: DisposalPipeBroken
@@ -58,7 +88,7 @@
       completed:
       - !type:SpawnPrototype
         prototype: SheetSteel1
-      - !type:DeleteEntity
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -70,7 +100,7 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -82,7 +112,21 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
+      steps:
+      - tool: Welding
+        doAfter: 1
+  - node: signaller
+    entity: DisposalSignaller
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 2
+      - !type:SpawnPrototype
+        prototype: CableApcStack1 # I have no idea why this does not work
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -94,7 +138,7 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -107,7 +151,7 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -119,7 +163,7 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -132,23 +176,7 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
-      steps:
-      - tool: Welding
-        doAfter: 1
-    - to: yJunction
-      steps:
-      - tool: Screwing
-        doAfter: 1
-  - node: junctionflipped
-    entity: DisposalJunctionFlipped
-    edges:
-    - to: start
-      completed:
-      - !type:SpawnPrototype
-        prototype: SheetSteel1
-        amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -164,7 +192,39 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
+      steps:
+      - tool: Welding
+        doAfter: 1
+    - to: junctionflipped
+      steps:
+      - tool: Screwing
+        doAfter: 1
+  - node: junctionflipped
+    entity: DisposalJunctionFlipped
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 2
+      - !type:DestroyEntity
+      steps:
+      - tool: Welding
+        doAfter: 1
+    - to: xJunction
+      steps:
+      - tool: Screwing
+        doAfter: 1
+  - node: xJunction
+    entity: DisposalXJunction
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 2
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1
@@ -172,10 +232,7 @@
       steps:
       - tool: Screwing
         doAfter: 1
-    - to: junctionflipped
-      steps:
-      - tool: Screwing
-        doAfter: 1
+  # DisposalBend
   - node: bend
     entity: DisposalBend
     edges:
@@ -184,7 +241,36 @@
       - !type:SpawnPrototype
         prototype: SheetSteel1
         amount: 2
-      - !type:DeleteEntity
+      - !type:DestroyEntity
+      steps:
+      - tool: Welding
+        doAfter: 1
+  # DisposalRouter
+  - node: signal_router
+    entity: DisposalSignalRouter
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 2
+      - !type:SpawnPrototype
+        prototype: CableApcStack1
+      - !type:DestroyEntity
+      steps:
+      - tool: Welding
+        doAfter: 1
+  - node: signal_router_flipped
+    entity: DisposalSignalRouterFlipped
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 2
+      - !type:SpawnPrototype
+        prototype: CableApcStack1
+      - !type:DestroyEntity
       steps:
       - tool: Welding
         doAfter: 1

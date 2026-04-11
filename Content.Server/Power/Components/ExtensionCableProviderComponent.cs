@@ -4,7 +4,7 @@ namespace Content.Server.Power.Components
 {
     [RegisterComponent]
     [Access(typeof(ExtensionCableSystem))]
-    public sealed class ExtensionCableProviderComponent : Component
+    public sealed partial class ExtensionCableProviderComponent : Component
     {
         /// <summary>
         ///     The max distance this can connect to <see cref="ExtensionCableReceiverComponent"/>s from.
@@ -13,7 +13,7 @@ namespace Content.Server.Power.Components
         [DataField("transferRange")]
         public int TransferRange { get; set; } = 3;
 
-        [ViewVariables] public List<ExtensionCableReceiverComponent> LinkedReceivers { get; } = new();
+        [ViewVariables] public List<Entity<ExtensionCableReceiverComponent>> LinkedReceivers { get; } = new();
 
         /// <summary>
         ///     If <see cref="ExtensionCableReceiverComponent"/>s should consider connecting to this.

@@ -1,99 +1,72 @@
-using Content.Shared.Chemistry.Components;
 using Robust.Shared.Serialization;
 
-namespace Content.Shared.Kitchen
+namespace Content.Shared.Kitchen;
+
+/// <summary>
+/// Sent by the client if they want to toggle the grinder's auto mode.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class ReagentGrinderToggleAutoModeMessage() : BoundUserInterfaceMessage;
+
+/// <summary>
+/// Sent by the client if they want to start the grinder.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class ReagentGrinderStartMessage(GrinderProgram program) : BoundUserInterfaceMessage
 {
-    public sealed class SharedReagentGrinder
-    {
-        public static string BeakerSlotId = "beakerSlot";
+    public GrinderProgram Program = program;
+}
 
-        public static string InputContainerId = "inputContainer";
-    }
+/// <summary>
+/// Sent by the client if they want to eject all grindable entities within the grinder.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class ReagentGrinderEjectChamberAllMessage() : BoundUserInterfaceMessage;
 
-    [Serializable, NetSerializable]
-    public sealed class ReagentGrinderStartMessage : BoundUserInterfaceMessage
-    {
-        public readonly GrinderProgram Program;
-        public ReagentGrinderStartMessage(GrinderProgram program)
-        {
-            Program = program;
-        }
-    }
+/// <summary>
+/// Sent by the client if they want eject a single grindable entity within the grinder.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class ReagentGrinderEjectChamberContentMessage(NetEntity entityId) : BoundUserInterfaceMessage
+{
+    public NetEntity EntityId = entityId;
+}
 
-    [Serializable, NetSerializable]
-    public sealed class ReagentGrinderEjectChamberAllMessage : BoundUserInterfaceMessage
-    {
-        public ReagentGrinderEjectChamberAllMessage()
-        {
-        }
-    }
+/// <summary>
+/// Enum to be used for the grinder's appearance data.
+/// </summary>
+[Serializable, NetSerializable]
+public enum ReagentGrinderVisualState : byte
+{
+    BeakerAttached
+}
 
-    [Serializable, NetSerializable]
-    public sealed class ReagentGrinderEjectChamberContentMessage : BoundUserInterfaceMessage
-    {
-        public EntityUid EntityId;
-        public ReagentGrinderEjectChamberContentMessage(EntityUid entityId)
-        {
-            EntityId = entityId;
-        }
-    }
+/// <summary>
+/// The mode the grinder will use when activated. Grinding and juicing the same prototype will yield different results.
+/// </summary>
+[Serializable, NetSerializable]
+public enum GrinderProgram : byte
+{
+    Grind,
+    Juice
+}
 
-    [Serializable, NetSerializable]
-    public sealed class ReagentGrinderWorkStartedMessage : BoundUserInterfaceMessage
-    {
-        public GrinderProgram GrinderProgram;
-        public ReagentGrinderWorkStartedMessage(GrinderProgram grinderProgram)
-        {
-            GrinderProgram = grinderProgram;
-        }
-    }
+/// <summary>
+/// Key for the ReagentGrinderBoundUserInterface.
+/// </summary>
+[NetSerializable, Serializable]
+public enum ReagentGrinderUiKey : byte
+{
+    Key
+}
 
-    [Serializable, NetSerializable]
-    public sealed class ReagentGrinderWorkCompleteMessage : BoundUserInterfaceMessage
-    {
-        public ReagentGrinderWorkCompleteMessage()
-        {
-        }
-    }
-
-    [Serializable, NetSerializable]
-    public enum ReagentGrinderVisualState : byte
-    {
-        BeakerAttached
-    }
-
-    [Serializable, NetSerializable]
-    public enum GrinderProgram : byte
-    {
-        Grind,
-        Juice
-    }
-
-    [NetSerializable, Serializable]
-    public enum ReagentGrinderUiKey : byte
-    {
-        Key
-    }
-
-    [NetSerializable, Serializable]
-    public sealed class ReagentGrinderInterfaceState : BoundUserInterfaceState
-    {
-        public bool IsBusy;
-        public bool HasBeakerIn;
-        public bool Powered;
-        public bool CanJuice;
-        public bool CanGrind;
-        public EntityUid[] ChamberContents;
-        public Solution.ReagentQuantity[]? ReagentQuantities;
-        public ReagentGrinderInterfaceState(bool isBusy, bool hasBeaker, bool powered, bool canJuice, bool canGrind, EntityUid[] chamberContents, Solution.ReagentQuantity[]? heldBeakerContents)
-        {
-            IsBusy = isBusy;
-            HasBeakerIn = hasBeaker;
-            Powered = powered;
-            CanJuice = canJuice;
-            CanGrind = canGrind;
-            ChamberContents = chamberContents;
-            ReagentQuantities = heldBeakerContents;
-        }
-    }
+/// <summary>
+/// The setting of the grinder's auto mode.
+/// </summary>
+[NetSerializable, Serializable]
+public enum GrinderAutoMode : byte
+{
+    Off,
+    Grind,
+    Juice
 }

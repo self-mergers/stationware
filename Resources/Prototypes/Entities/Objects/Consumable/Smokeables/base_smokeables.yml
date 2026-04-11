@@ -4,9 +4,12 @@
   parent: BaseItem
   abstract: true
   components:
+  - type: Reactive
+    groups:
+      Extinguish: [ Touch ]
+  - type: ExtinguishableSetCollisionWake
   - type: Smokable
   - type: Sprite
-    netsync: false
   - type: Appearance
   - type: BurnStateVisuals
   - type: Tag
@@ -15,6 +18,8 @@
   - type: SpaceGarbage
   - type: StaticPrice
     price: 5
+  - type: InjectableSolution
+    solution: smokable
 
 # Base for all cigars and cigarettes.
 - type: entity
@@ -49,7 +54,7 @@
   - type: ItemSlots
   - type: SmokingPipe
     bowl_slot:
-      name: Bowl
+      name: smoking-pipe-slot-component-slot-name-bowl
       whitelist:
         tags:
           - Smokable
@@ -60,7 +65,7 @@
   - type: SolutionContainerManager
     solutions:
       smokable:
-        maxVol: 20
+        maxVol: 30
 
 - type: entity
   parent: BaseItem
@@ -69,8 +74,8 @@
   components:
   - type: Vape
     damage:
-      groups:
-        Burn: 2
+      types:
+        Heat: 2
   - type: SolutionContainerManager
     solutions:
       smokable:

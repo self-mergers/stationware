@@ -1,4 +1,5 @@
 using Content.Shared.Storage;
+using Content.Shared.Storage.Components;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
 using Robust.Shared.Serialization.Markdown.Mapping;
@@ -18,10 +19,10 @@ namespace Content.Shared.Containers;
 ///     cref="EntitySpawnCollection.GetSpawns"/>, which is also used by several other systems.
 /// </remarks>
 [RegisterComponent]
-public sealed class ContainerFillComponent : Component
+public sealed partial class ContainerFillComponent : Component
 {
     [DataField("containers", customTypeSerializer:typeof(ContainerFillSerializer))]
-    public readonly Dictionary<string, List<string>> Containers = new();
+    public Dictionary<string, List<string>> Containers = new();
 
     /// <summary>
     ///     If true, entities spawned via the construction system will not have entities spawned into containers managed
@@ -48,13 +49,11 @@ public sealed class ContainerFillSerializer : ITypeValidator<Dictionary<string, 
 
         foreach (var (key, val) in node.Children)
         {
-            var keyVal = serializationManager.ValidateNode<string>(key, context);
-
             var listVal = (val is SequenceDataNode seq)
                 ? ListSerializer.Validate(serializationManager, seq, dependencies, context)
                 : new ErrorNode(val, "ContainerFillComponent prototypes must be a sequence/list");
 
-            mapping.Add(keyVal, listVal);
+            mapping.Add(new ValidatedValueNode(node.GetKeyNode(key)), listVal);
         }
 
         return new ValidatedMappingNode(mapping);

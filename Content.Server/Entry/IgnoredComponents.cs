@@ -7,20 +7,21 @@ namespace Content.Server.Entry
             "ConstructionGhost",
             "IconSmooth",
             "InteractionOutline",
-            "AnimationsTest",
-            "ItemStatus",
             "Marker",
             "GuidebookControlsTest",
             "GuideHelp",
             "Clickable",
             "Icon",
-            "ClientEntitySpawner",
-            "HandheldGPS",
             "CableVisualizer",
+            "SolutionItemStatus",
             "UIFragment",
-            "PDABorderColor",
+            "PdaBorderColor",
             "InventorySlots",
             "LightFade",
+            "HolidayRsiSwap",
+            "OptionsVisualizer",
+            "AnomalyScannerScreen",
+            "MultipartMachineGhost"
         };
     }
 }

@@ -1,9 +1,12 @@
-﻿using System.Threading.Tasks;
+﻿using System.Collections.Immutable;
+using System.Linq;
+using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Server.EUI;
 using Content.Shared.Administration;
 using Content.Shared.Administration.BanList;
+using Content.Shared.Database;
 using Content.Shared.Eui;
 using Robust.Shared.Network;
 
@@ -22,7 +25,8 @@ public sealed class BanListEui : BaseEui
 
     private Guid BanListPlayer { get; set; }
     private string BanListPlayerName { get; set; } = string.Empty;
-    private List<SharedServerBan> Bans { get; set; } = new();
+    private List<SharedBan> Bans { get; } = new();
+    private List<SharedBan> RoleBans { get; } = new();
 
     public override void Opened()
     {
@@ -31,9 +35,16 @@ public sealed class BanListEui : BaseEui
         _admins.OnPermsChanged += OnPermsChanged;
     }
 
+    public override void Closed()
+    {
+        base.Closed();
+
+        _admins.OnPermsChanged -= OnPermsChanged;
+    }
+
     public override EuiStateBase GetNewState()
     {
-        return new BanListEuiState(BanListPlayerName, Bans);
+        return new BanListEuiState(BanListPlayerName, Bans, RoleBans);
     }
 
     private void OnPermsChanged(AdminPermsChangedEventArgs args)
@@ -42,47 +53,64 @@ public sealed class BanListEui : BaseEui
         {
             Close();
         }
-        else
-        {
-            StateDirty();
-        }
     }
 
-    private async Task LoadFromDb()
+    private async Task LoadBans(NetUserId userId)
     {
-        Bans.Clear();
+        await LoadBansCore(userId, BanType.Server, Bans);
+        await LoadBansCore(userId, BanType.Role, RoleBans);
+    }
 
-        var userId = new NetUserId(BanListPlayer);
-        BanListPlayerName = (await _playerLocator.LookupIdAsync(userId))?.Username ??
-                            string.Empty;
-
-        foreach (var ban in await _db.GetServerBansAsync(null, userId, null))
+    private async Task LoadBansCore(NetUserId userId, BanType banType, List<SharedBan> list)
+    {
+        foreach (var ban in await _db.GetBansAsync(null, userId, null, null, type: banType))
         {
-            SharedServerUnban? unban = null;
+            SharedUnban? unban = null;
             if (ban.Unban is { } unbanDef)
             {
                 var unbanningAdmin = unbanDef.UnbanningAdmin == null
                     ? null
                     : (await _playerLocator.LookupIdAsync(unbanDef.UnbanningAdmin.Value))?.Username;
-                unban = new SharedServerUnban(unbanningAdmin, ban.Unban.UnbanTime.UtcDateTime);
+                unban = new SharedUnban(unbanningAdmin, ban.Unban.UnbanTime.UtcDateTime);
             }
 
-            Bans.Add(new SharedServerBan(
+            ImmutableArray<(string, int cidrMask)> ips = [("*Hidden*", 0)];
+            ImmutableArray<string> hwids = ["*Hidden*"];
+
+            if (_admins.HasAdminFlag(Player, AdminFlags.Pii))
+            {
+                ips = [..ban.Addresses.Select(a => (a.address.ToString(), a.cidrMask))];
+                hwids = [..ban.HWIds.Select(h => h.ToString())];
+            }
+
+            list.Add(new SharedBan(
                 ban.Id,
-                ban.UserId,
-                ban.Address is { } address
-                    ? (address.address.ToString(), address.cidrMask)
-                    : null,
-                ban.HWId == null ? null : Convert.ToBase64String(ban.HWId.Value.AsSpan()),
+                ban.Type,
+                ban.UserIds,
+                ips,
+                hwids,
                 ban.BanTime.UtcDateTime,
                 ban.ExpirationTime?.UtcDateTime,
                 ban.Reason,
                 ban.BanningAdmin == null
                     ? null
                     : (await _playerLocator.LookupIdAsync(ban.BanningAdmin.Value))?.Username,
-                unban
+                unban,
+                ban.Roles
             ));
         }
+    }
+
+    private async Task LoadFromDb()
+    {
+        Bans.Clear();
+        RoleBans.Clear();
+
+        var userId = new NetUserId(BanListPlayer);
+        BanListPlayerName = (await _playerLocator.LookupIdAsync(userId))?.Username ??
+                            string.Empty;
+
+        await LoadBans(userId);
 
         StateDirty();
     }

@@ -1,14 +1,17 @@
-using Content.Shared.Humanoid.Markings;
+using Content.Client.Humanoid;
 using Content.Shared.MagicMirror;
-using Robust.Client.GameObjects;
+using Robust.Client.UserInterface;
 
 namespace Content.Client.MagicMirror;
 
 public sealed class MagicMirrorBoundUserInterface : BoundUserInterface
 {
+    [ViewVariables]
     private MagicMirrorWindow? _window;
 
-    public MagicMirrorBoundUserInterface(ClientUserInterfaceComponent owner, Enum uiKey) : base(owner, uiKey)
+    private readonly MarkingsViewModel _markingsModel = new();
+
+    public MagicMirrorBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
     {
     }
 
@@ -16,52 +19,28 @@ public sealed class MagicMirrorBoundUserInterface : BoundUserInterface
     {
         base.Open();
 
-        _window = new();
+        _window = this.CreateWindow<MagicMirrorWindow>();
 
-        _window.OnHairSelected += tuple => SelectHair(MagicMirrorCategory.Hair, tuple.id, tuple.slot);
-        _window.OnHairColorChanged += args => ChangeColor(MagicMirrorCategory.Hair, args.marking, args.slot);
-        _window.OnHairSlotAdded += delegate() { AddSlot(MagicMirrorCategory.Hair); };
-        _window.OnHairSlotRemoved += args => RemoveSlot(MagicMirrorCategory.Hair, args);
+        _window.Title = EntMan.GetComponent<MetaDataComponent>(Owner).EntityName;
 
-        _window.OnFacialHairSelected += tuple => SelectHair(MagicMirrorCategory.FacialHair, tuple.id, tuple.slot);
-        _window.OnFacialHairColorChanged +=
-            args => ChangeColor(MagicMirrorCategory.FacialHair, args.marking, args.slot);
-        _window.OnFacialHairSlotAdded += delegate() { AddSlot(MagicMirrorCategory.FacialHair); };
-        _window.OnFacialHairSlotRemoved += args => RemoveSlot(MagicMirrorCategory.FacialHair, args);
+        _window.MarkingsPicker.SetModel(_markingsModel);
 
-        _window.OpenCentered();
-    }
-
-    private void SelectHair(MagicMirrorCategory category, string marking, int slot)
-    {
-        SendMessage(new MagicMirrorSelectMessage(category, marking, slot));
-    }
-
-    private void ChangeColor(MagicMirrorCategory category, Marking marking, int slot)
-    {
-        SendMessage(new MagicMirrorChangeColorMessage(category, new(marking.MarkingColors), slot));
-    }
-
-    private void RemoveSlot(MagicMirrorCategory category, int slot)
-    {
-        SendMessage(new MagicMirrorRemoveSlotMessage(category, slot));
-    }
-
-    private void AddSlot(MagicMirrorCategory category)
-    {
-        SendMessage(new MagicMirrorAddSlotMessage(category));
-    }
-
-    protected override void ReceiveMessage(BoundUserInterfaceMessage message)
-    {
-        base.ReceiveMessage(message);
-
-        if (message is not MagicMirrorUiData data || _window == null)
+        _markingsModel.MarkingsChanged += (_, _) =>
         {
-            return;
-        }
+            SendMessage(new MagicMirrorSelectMessage(_markingsModel.Markings));
+        };
+    }
 
-        _window.UpdateState(data);
+    protected override void UpdateState(BoundUserInterfaceState state)
+    {
+        base.UpdateState(state);
+
+        if (state is not MagicMirrorUiState data)
+            return;
+
+        _markingsModel.OrganData = data.OrganMarkingData;
+        _markingsModel.OrganProfileData = data.OrganProfileData;
+        _markingsModel.Markings = data.AppliedMarkings;
     }
 }
 

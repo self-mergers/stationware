@@ -1,22 +1,21 @@
-using System;
-using System.Linq;
-using System.Threading.Tasks;
-using Content.Server.Chemistry.EntitySystems;
-using Content.Server.Engineering.Components;
-using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.Reaction;
-using NUnit.Framework;
+using Content.Shared.Chemistry.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using System.Linq;
+using Content.IntegrationTests.Fixtures;
+using Content.IntegrationTests.Utility;
+using Content.Shared.Chemistry.EntitySystems;
 
 namespace Content.IntegrationTests.Tests.Chemistry
 {
     [TestFixture]
     [TestOf(typeof(ReactionPrototype))]
-    public sealed class TryAllReactionsTest
+    public sealed class TryAllReactionsTest : GameTest
     {
+        [TestPrototypes]
         private const string Prototypes = @"
 - type: entity
   id: TestSolutionContainer
@@ -26,71 +25,116 @@ namespace Content.IntegrationTests.Tests.Chemistry
       beaker:
         maxVol: 50
         canMix: true";
+
+        private static string[] _reactions = GameDataScrounger.PrototypesOfKind<ReactionPrototype>();
+
         [Test]
-        public async Task TryAllTest()
+        [TestCaseSource(nameof(_reactions))]
+        [TestOf(typeof(ReactionPrototype))]
+        [Description("Tries an individual reaction to see if it succeeds.")]
+        public async Task TryReaction(string reaction)
         {
-            await using var pairTracker = await PoolManager.GetServerClient(new PoolSettings{NoClient = true, ExtraPrototypes = Prototypes});
-            var server = pairTracker.Pair.Server;
+            var pair = Pair;
+            var server = pair.Server;
 
             var entityManager = server.ResolveDependency<IEntityManager>();
             var prototypeManager = server.ResolveDependency<IPrototypeManager>();
-            var testMap = await PoolManager.CreateTestMap(pairTracker);
+            var testMap = await pair.CreateTestMap();
             var coordinates = testMap.GridCoords;
-            var solutionSystem = server.ResolveDependency<IEntitySystemManager>()
-                .GetEntitySystem<SolutionContainerSystem>();
+            var solutionContainerSystem = entityManager.System<SharedSolutionContainerSystem>();
 
-            foreach (var reactionPrototype in prototypeManager.EnumeratePrototypes<ReactionPrototype>())
-            {
-                //since i have no clue how to isolate each loop assert-wise im just gonna throw this one in for good measure
-                Console.WriteLine($"Testing {reactionPrototype.ID}");
+            var reactionPrototype = prototypeManager.Index<ReactionPrototype>(reaction);
 
-                EntityUid beaker = default;
-                Solution component = null;
+            EntityUid beaker = default;
+            Solution solution = null;
+            Entity<SolutionComponent>? solutionEnt = default!;
 
                 await server.WaitAssertion(() =>
                 {
                     beaker = entityManager.SpawnEntity("TestSolutionContainer", coordinates);
-                    Assert.That(solutionSystem
-                        .TryGetSolution(beaker, "beaker", out component));
+                    Assert.That(solutionContainerSystem
+                        .TryGetSolution(beaker, "beaker", out solutionEnt, out solution));
+                    solutionContainerSystem.SetCanReact(solutionEnt!.Value, false);
                     foreach (var (id, reactant) in reactionPrototype.Reactants)
                     {
-                        Assert.That(solutionSystem
-                            .TryAddReagent(beaker, component, id, reactant.Amount, out var quantity));
-                        Assert.That(reactant.Amount, Is.EqualTo(quantity));
-                    }
+#pragma warning disable NUnit2045
+                    Assert.That(solutionContainerSystem
+                        .TryAddReagent(solutionEnt.Value,
+                            id,
+                            reactant.Amount,
+                            out var quantity,
+                            reactionPrototype.MinimumTemperature));
+                    Assert.That(reactant.Amount, Is.EqualTo(quantity));
+#pragma warning restore NUnit2045
+                }
 
-                    solutionSystem.SetTemperature(beaker, component, reactionPrototype.MinimumTemperature);
+                //Get all possible reactions with the current reagents
+                var possibleReactions = prototypeManager.EnumeratePrototypes<ReactionPrototype>()
+                    .Where(x => x.Reactants.All(id => solution.Contents.Any(s => s.Reagent.Prototype == id.Key)))
+                    .ToList();
 
-                    if (reactionPrototype.MixingCategories != null)
-                    {
-                        var dummyEntity = entityManager.SpawnEntity(null, MapCoordinates.Nullspace);
-                        var mixerComponent = entityManager.AddComponent<ReactionMixerComponent>(dummyEntity);
-                        mixerComponent.ReactionTypes = reactionPrototype.MixingCategories;
-                        solutionSystem.UpdateChemicals(beaker, component, true, mixerComponent);
-                    }
-                });
-
-                await server.WaitIdleAsync();
-
-                await server.WaitAssertion(() =>
+                //Check if the reaction is the first to occur when heated
+                foreach (var possibleReaction in possibleReactions.OrderBy(r => r.MinimumTemperature))
                 {
-                    //you just got linq'd fool
-                    //(i'm sorry)
-                    var foundProductsMap = reactionPrototype.Products
-                        .Concat(reactionPrototype.Reactants.Where(x => x.Value.Catalyst).ToDictionary(x => x.Key, x => x.Value.Amount))
-                        .ToDictionary(x => x, _ => false);
-                    foreach (var reagent in component.Contents)
+                    if (possibleReaction.Priority >= reactionPrototype.Priority &&
+                        possibleReaction.MinimumTemperature < reactionPrototype.MinimumTemperature &&
+                        possibleReaction.MixingCategories == reactionPrototype.MixingCategories)
                     {
-                        Assert.That(foundProductsMap.TryFirstOrNull(x => x.Key.Key == reagent.ReagentId && x.Key.Value == reagent.Quantity, out var foundProduct));
-                        foundProductsMap[foundProduct.Value.Key] = true;
+                        Assert.Fail(
+                            $"The {possibleReaction.ID} reaction may occur before {reactionPrototype.ID} when heated.");
                     }
+                }
 
-                    Assert.That(foundProductsMap.All(x => x.Value));
-                });
+                //Check if the reaction is the first to occur when freezing
+                foreach (var possibleReaction in possibleReactions.OrderBy(r => r.MaximumTemperature))
+                {
+                    if (possibleReaction.Priority >= reactionPrototype.Priority &&
+                        possibleReaction.MaximumTemperature > reactionPrototype.MaximumTemperature &&
+                        possibleReaction.MixingCategories == reactionPrototype.MixingCategories)
+                    {
+                        Assert.Fail(
+                            $"The {possibleReaction.ID} reaction may occur before {reactionPrototype.ID} when freezing.");
+                    }
+                }
 
-            }
-            await pairTracker.CleanReturnAsync();
+                    //Now safe set the temperature and mix the reagents
+                    solutionContainerSystem.SetTemperature(solutionEnt.Value, reactionPrototype.MinimumTemperature);
+                    solutionContainerSystem.SetCanReact(solutionEnt.Value, true);
+
+                if (reactionPrototype.MixingCategories != null)
+                {
+                    var dummyEntity = entityManager.SpawnEntity(null, MapCoordinates.Nullspace);
+                    var mixerComponent = entityManager.AddComponent<ReactionMixerComponent>(dummyEntity);
+                    mixerComponent.ReactionTypes = reactionPrototype.MixingCategories;
+                    solutionContainerSystem.UpdateChemicals(solutionEnt.Value, true, mixerComponent);
+                }
+            });
+
+            await server.WaitIdleAsync();
+
+            await server.WaitAssertion(() =>
+            {
+                //you just got linq'd fool
+                //(i'm sorry)
+                var foundProductsMap = reactionPrototype.Products
+                    .Concat(reactionPrototype.Reactants
+                        .Where(x => x.Value.Catalyst)
+                        .ToDictionary(x => x.Key, x => x.Value.Amount)
+                    )
+                    .ToDictionary(x => x, _ => false);
+
+                foreach (var (reagent, quantity) in solution.Contents)
+                {
+                    Assert.That(foundProductsMap.TryFirstOrNull(
+                        x => x.Key.Key == reagent.Prototype && x.Key.Value == quantity,
+                        out var foundProduct));
+                    foundProductsMap[foundProduct!.Value.Key] = true;
+                }
+
+                Assert.That(foundProductsMap.All(x => x.Value));
+
+                server.EntMan.DeleteEntity(beaker);
+            });
         }
     }
-
 }

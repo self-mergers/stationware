@@ -1,5 +1,5 @@
-﻿using Robust.Shared.Network;
 using Robust.Shared.GameStates;
+using Robust.Shared.Network;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._StationWare.Points;
@@ -12,7 +12,7 @@ namespace Content.Shared._StationWare.Points;
 /// No i don't give a shit
 /// </remarks>
 [RegisterComponent, NetworkedComponent]
-public sealed class PointManagerComponent : Component
+public sealed partial class PointManagerComponent : Component
 {
     /// <summary>
     /// All of the points for the players

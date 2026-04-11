@@ -1,6 +1,7 @@
 ﻿using System.Linq;
-using Content.Server.Body.Components;
-using Content.Server.Mind.Components;
+using Content.Shared.Gibbing;
+using Content.Shared.Mind;
+using Content.Shared.Mind.Components;
 using Content.Shared.Tag;
 using Robust.Shared.Random;
 
@@ -15,23 +16,24 @@ public sealed class TransferMindOnGibSystem : EntitySystem
 {
     [Dependency] private readonly IRobustRandom _random = default!;
     [Dependency] private readonly TagSystem _tag = default!;
+    [Dependency] private readonly SharedMindSystem _mindSystem = default!;
 
     /// <inheritdoc/>
     public override void Initialize()
     {
-        SubscribeLocalEvent<TransferMindOnGibComponent, BeingGibbedEvent>(OnGib);
+        SubscribeLocalEvent<TransferMindOnGibComponent, GibbedBeforeDeletionEvent>(OnGib);
     }
 
-    private void OnGib(EntityUid uid, TransferMindOnGibComponent component, BeingGibbedEvent args)
+    private void OnGib(Entity<TransferMindOnGibComponent> ent, ref GibbedBeforeDeletionEvent args)
     {
-        if (!TryComp<MindComponent>(uid, out var mindcomp) || mindcomp.Mind == null)
+        if (!_mindSystem.TryGetMind(ent, out var mindId, out var mind))
             return;
 
-        var validParts = args.GibbedParts.Where(p => _tag.HasTag(p, component.TargetTag)).ToHashSet();
+        var validParts = args.Giblets.Where(p => _tag.HasTag(p, ent.Comp.TargetTag)).ToHashSet();
         if (!validParts.Any())
             return;
 
-        var ent = _random.Pick(validParts);
-        mindcomp.Mind.TransferTo(ent);
+        var transfer = _random.Pick(validParts);
+        _mindSystem.TransferTo(mindId, transfer, mind: mind);
     }
 }

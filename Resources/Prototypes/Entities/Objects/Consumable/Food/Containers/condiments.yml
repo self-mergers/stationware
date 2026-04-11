@@ -9,11 +9,13 @@
     solution: food
   - type: DrainableSolution
     solution: food
+  - type: ExaminableSolution
+    solution: food
   - type: Sprite
     sprite: Objects/Consumable/Food/condiments.rsi
   - type: Icon
     sprite: Objects/Consumable/Food/condiments.rsi
-  - type: TrashOnEmpty
+  - type: TrashOnSolutionEmpty
     solution: food
   - type: SpaceGarbage
   - type: StaticPrice
@@ -28,15 +30,20 @@
   abstract: true
   description: A small plastic pack with condiments to put on your food.
   components:
-  - type: Drink
+  - type: Item
+    size: Tiny
+  - type: Edible
+    edible: Food # usually contains powders like flour or condiments like ketchup
     solution: food
-    refillable: false
-    openSounds:
+    destroyOnEmpty: false
+    utensil: Spoon
+  - type: Openable
+    sound:
       collection: packetOpenSounds
   # Since this one is closed, the only way to insert liquid is with a syringe.
   - type: InjectableSolution
     solution: food
-  # Note NOT refillable. 
+  # Note NOT refillable.
   # It be a shame if it turned out ALL drinks were ALWAYS refillable.... ffs.
   # Well its fixed now, but I want to share my pain.
   - type: SolutionContainerManager
@@ -46,12 +53,37 @@
   - type: SolutionTransfer
     maxTransferAmount: 10
   - type: Sprite
-    state: packet-empty
+    layers:
+      - state: packet-trans-2
+        map: ["enum.SolutionContainerLayers.Fill"]
+        visible: true
+      - state: packet-layer
+        map: ["enum.OpenableVisuals.Layer"]
+      - state: packet-label
+  - type: GenericVisualizer
+    visuals:
+      enum.OpenableVisuals.Opened:
+        enum.OpenableVisuals.Layer:
+          True: {state: "packet-layer-open"}
+          False: {state: "packet-layer"}
   - type: Icon
     state: packet-empty
   - type: PhysicalComposition
     materialComposition:
       Plastic: 50
+  - type: Tag
+    tags:
+      - Packet
+  - type: ExaminableSolution
+    exactVolume: true
+
+- type: entity
+  parent: BaseFoodCondimentPacket
+  id: BaseFoodCondimentPacketDrink
+  abstract: true
+  components:
+  - type: Edible
+    edible: Drink # slurping sounds!
 
 - type: entity
   parent: BaseFoodCondimentPacket
@@ -71,7 +103,9 @@
       - state: packet-trans-2
         map: ["enum.SolutionContainerLayers.Fill"]
         visible: true
-      - state: packet-astrotame
+      - state: packet-layer
+        map: ["enum.OpenableVisuals.Layer"]
+      - state: packet-label-a
   - type: Icon
     state: packet-astrotame
   - type: Appearance
@@ -80,7 +114,7 @@
     fillBaseName: packet-trans-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
+  parent: BaseFoodCondimentPacketDrink
   id: FoodCondimentPacketBbq
   name: BBQ sauce
   description: Hand wipes not included.
@@ -92,12 +126,6 @@
         reagents:
         - ReagentId: BbqSauce
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-trans-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-bbq
   - type: Appearance
@@ -106,7 +134,7 @@
     fillBaseName: packet-trans-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
+  parent: BaseFoodCondimentPacketDrink
   id: FoodCondimentPacketCornoil
   name: corn oil
   description: Corn oil. A delicious oil used in cooking. Made from corn.
@@ -118,12 +146,6 @@
         reagents:
         - ReagentId: Cornoil
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-trans-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-cornoil
   - type: Appearance
@@ -132,8 +154,8 @@
     fillBaseName: packet-trans-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
-  id: FoodCondimentPacketFrostoil
+  parent: BaseFoodCondimentPacketDrink
+  id: FoodCondimentPacketColdsauce
   name: coldsauce
   description: Coldsauce. Leaves the tongue numb in its passage.
   components:
@@ -142,14 +164,8 @@
       food:
         maxVol: 10
         reagents:
-        - ReagentId: Frostoil
+        - ReagentId: Coldsauce
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-trans-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-frostoil
   - type: Appearance
@@ -158,7 +174,7 @@
     fillBaseName: packet-trans-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
+  parent: BaseFoodCondimentPacketDrink
   id: FoodCondimentPacketHorseradish
   name: horseradish sauce
   description: A packet of smelly horseradish sauce.
@@ -170,12 +186,6 @@
         reagents:
         - ReagentId: HorseradishSauce
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-solid-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-greygoo
   - type: Appearance
@@ -184,7 +194,7 @@
     fillBaseName: packet-solid-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
+  parent: BaseFoodCondimentPacketDrink
   id: FoodCondimentPacketHotsauce
   name: hotsauce
   description: You can almost TASTE the stomach ulcers now!
@@ -196,12 +206,6 @@
         reagents:
         - ReagentId: Hotsauce
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-trans-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-hotsauce
   - type: Appearance
@@ -210,7 +214,7 @@
     fillBaseName: packet-trans-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
+  parent: BaseFoodCondimentPacketDrink
   id: FoodCondimentPacketKetchup
   name: ketchup
   description: You feel more American already.
@@ -222,13 +226,27 @@
         - ReagentId: Ketchup
           Quantity: 10
   - type: Sprite
-    layers:
-      - state: packet-solid-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-ketchup
+  - type: Appearance
+  - type: SolutionContainerVisuals
+    maxFillLevels: 2
+    fillBaseName: packet-solid-
+
+- type: entity
+  parent: BaseFoodCondimentPacketDrink
+  id: FoodCondimentPacketMustard
+  name: mustard
+  description: A condiment made from the ground-up seeds of the Mustard plant.
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      food:
+        reagents:
+        - ReagentId: Mustard
+          Quantity: 10
+  - type: Icon
+    state: packet-mustard
   - type: Appearance
   - type: SolutionContainerVisuals
     maxFillLevels: 2
@@ -246,12 +264,6 @@
         reagents:
         - ReagentId: Blackpepper
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-solid-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-pepper
   - type: Appearance
@@ -277,6 +289,7 @@
         map: ["enum.SolutionContainerLayers.Fill"]
         visible: true
       - state: packet-layer
+        map: ["enum.OpenableVisuals.Layer"]
       - state: packet-label
         color: black
   - type: Icon
@@ -287,7 +300,7 @@
     fillBaseName: packet-solid-
 
 - type: entity
-  parent: BaseFoodCondimentPacket
+  parent: BaseFoodCondimentPacketDrink
   id: FoodCondimentPacketSoy
   name: soy sauce
   description: A salty soy-based flavoring.
@@ -298,12 +311,6 @@
         reagents:
         - ReagentId: Soysauce
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-solid-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-soysauce
   - type: Appearance
@@ -323,12 +330,6 @@
         reagents:
         - ReagentId: Sugar
           Quantity: 10
-  - type: Sprite
-    layers:
-      - state: packet-solid-2
-        map: ["enum.SolutionContainerLayers.Fill"]
-        visible: true
-      - state: packet-layer
   - type: Icon
     state: packet-sugar
   - type: Appearance
@@ -345,14 +346,23 @@
   name: condiment bottle
   description: A thin glass bottle used to store condiments.
   components:
-  - type: Drink
+  - type: Edible
+    edible: Drink
     solution: food
-    openSounds:
+    destroyOnEmpty: false
+    utensil: None
+  - type: Openable
+    sound:
       collection: pop
+    closeable: true
   - type: SolutionContainerManager
     solutions:
       food:
         maxVol: 30
+  - type: RefillableSolution
+    solution: food
+  - type: Spillable
+    solution: food
   - type: SolutionTransfer
     canChangeTransferAmount: true
     minTransferAmount: 5
@@ -363,6 +373,12 @@
   - type: SolutionContainerVisuals
     maxFillLevels: 6
     fillBaseName: bottle-alpha-
+  - type: GenericVisualizer
+    visuals:
+      enum.OpenableVisuals.Opened:
+        enum.OpenableVisuals.Layer:
+          True: {state: "bottle-open"}
+          False: {state: "bottle-empty"}
   - type: PhysicalComposition
     materialComposition:
       Glass: 50
@@ -377,17 +393,21 @@
     solutions:
       food:
         reagents:
-        - ReagentId: Frostoil
+        - ReagentId: Coldsauce
           Quantity: 30
   - type: Sprite
     layers:
     - state: bottle-empty
+      map: ["enum.OpenableVisuals.Layer"]
     - state: label-c
     - state: bottle-alpha-6
       map: ["enum.SolutionContainerLayers.Fill"]
       visible: true
   - type: Icon
     state: bottle-coldsauce
+  - type: Tag
+    tags:
+      - Coldsauce
 
 - type: entity
   parent: BaseFoodCondimentBottle
@@ -404,12 +424,16 @@
   - type: Sprite
     layers:
     - state: bottle-empty
+      map: ["enum.OpenableVisuals.Layer"]
     - state: label-e
     - state: bottle-alpha-6
       map: ["enum.SolutionContainerLayers.Fill"]
       visible: true
   - type: Icon
     state: bottle-enzyme
+  - type: Tag
+    tags:
+      - Enzyme
 
 - type: entity
   parent: BaseFoodCondimentBottle
@@ -426,6 +450,7 @@
   - type: Sprite
     layers:
     - state: bottle-empty
+      map: ["enum.OpenableVisuals.Layer"]
     - state: label-v
     - state: bottle-alpha-6
       map: ["enum.SolutionContainerLayers.Fill"]
@@ -448,12 +473,16 @@
   - type: Sprite
     layers:
     - state: bottle-empty
+      map: ["enum.OpenableVisuals.Layer"]
     - state: label-h
     - state: bottle-alpha-6
       map: ["enum.SolutionContainerLayers.Fill"]
       visible: true
   - type: Icon
     state: bottle-hotsauce
+  - type: Tag
+    tags:
+      - Hotsauce
 
 - type: entity
   parent: BaseFoodCondimentBottle
@@ -470,12 +499,16 @@
   - type: Sprite
     layers:
     - state: bottle-empty
+      map: ["enum.OpenableVisuals.Layer"]
     - state: label-k
     - state: bottle-alpha-6
       map: ["enum.SolutionContainerLayers.Fill"]
       visible: true
   - type: Icon
     state: bottle-ketchup
+  - type: Tag
+    tags:
+      - Ketchup
 
 - type: entity
   parent: BaseFoodCondimentBottle
@@ -492,6 +525,7 @@
   - type: Sprite
     layers:
     - state: bottle-empty
+      map: ["enum.OpenableVisuals.Layer"]
     - state: label-b
     - state: bottle-alpha-6
       map: ["enum.SolutionContainerLayers.Fill"]
@@ -499,19 +533,26 @@
   # So there's no error.
   - type: Icon
     state: bottle-ketchup
+  - type: Tag
+    tags:
+      - BBQsauce
 
 # Shakers
 
 - type: entity
-  parent: BaseFoodCondimentBottle
+  parent: BaseFoodCondiment # TODO: This should not inherit TrashOnSolutionEmpty, SpaceGarbage and the price of 0
   id: BaseFoodShaker
   abstract: true
   name: empty shaker
   description: A shaker used to store and dispense spices.
   components:
-  - type: Drink
+  - type: Item
+    size: Tiny
+  - type: Edible
+    edible: Drink
     solution: food
-    isOpen: true
+    destroyOnEmpty: false
+    utensil: None # don't conflict with stirring
   - type: SolutionContainerManager
     solutions:
       food:
@@ -540,6 +581,8 @@
         acts: [ "Destruction" ]
   - type: Sprite
     state: shaker-empty
+  - type: RefillableSolution
+    solution: food
 
 - type: entity
   parent: BaseFoodShaker
@@ -557,6 +600,9 @@
     state: shaker-salt
   - type: Icon
     state: shaker-salt
+  - type: Tag
+    tags:
+      - SaltShaker
 
 - type: entity
   parent: BaseFoodShaker
@@ -574,3 +620,6 @@
     state: shaker-pepper
   - type: Icon
     state: shaker-pepper
+  - type: Tag
+    tags:
+      - PepperShaker

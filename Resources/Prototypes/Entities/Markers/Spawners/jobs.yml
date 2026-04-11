@@ -36,6 +36,17 @@
   - type: SpawnPoint
     spawn_type: LateJoin
 
+- type: entity
+  name: any job spawn point
+  id: SpawnPointAnyJob # used for integration tests so we don't need to map every single job spawner on the test map
+  parent: SpawnPointJobBase
+  components:
+  - type: Sprite
+    state: green
+  - type: SpawnPoint
+    spawn_type: Job
+    job_id: null # any job can spawn here
+
 # Cargo
 
 - type: entity
@@ -73,12 +84,12 @@
   - type: Sprite
     layers:
       - state: green
-      - state: miner
+      - state: salvagespecialist
 
 # Civilian
 
 - type: entity
-  id: SpawnPointAssistant # TODO rename, but requires map changes.
+  id: SpawnPointPassenger
   parent: SpawnPointJobBase
   name: passenger
   components:
@@ -91,23 +102,31 @@
 
 - type: entity
   id: SpawnPointTechnicalAssistant
-  parent: SpawnPointAssistant
+  parent: SpawnPointJobBase
   name: technical assistant
   components:
   - type: SpawnPoint
     job_id: TechnicalAssistant
+  - type: Sprite
+    layers:
+      - state: green
+      - state: technicalassistant
 
 - type: entity
   id: SpawnPointMedicalIntern
-  parent: SpawnPointAssistant
+  parent: SpawnPointJobBase
   name: medical intern
   components:
   - type: SpawnPoint
     job_id: MedicalIntern
+  - type: Sprite
+    layers:
+      - state: green
+      - state: medicalintern
 
 - type: entity
   id: SpawnPointSecurityCadet
-  parent: SpawnPointAssistant
+  parent: SpawnPointJobBase
   name: security cadet
   components:
   - type: SpawnPoint
@@ -119,19 +138,27 @@
 
 - type: entity
   id: SpawnPointResearchAssistant
-  parent: SpawnPointAssistant
+  parent: SpawnPointJobBase
   name: research assistant
   components:
   - type: SpawnPoint
     job_id: ResearchAssistant
+  - type: Sprite
+    layers:
+      - state: green
+      - state: researchassistant
 
 - type: entity
   id: SpawnPointServiceWorker
-  parent: SpawnPointAssistant
+  parent: SpawnPointJobBase
   name: service worker
   components:
   - type: SpawnPoint
     job_id: ServiceWorker
+  - type: Sprite
+    layers:
+      - state: green
+      - state: serviceworker
 
 - type: entity
   id: SpawnPointBartender
@@ -246,24 +273,27 @@
   parent: SpawnPointJobBase
   name: musician
   components:
-    - type: SpawnPoint
-      job_id: Musician
-    - type: Sprite
-      layers:
-        - state: green
-        - state: musician
+  - type: SpawnPoint
+    job_id: Musician
+  - type: Sprite
+    layers:
+      - state: green
+      - state: musician
 
 - type: entity
-  id: SpawnPointBoxer
+  id: SpawnPointBorg
   parent: SpawnPointJobBase
-  name: boxer
+  name: cyborg
   components:
-    - type: SpawnPoint
-      job_id: Boxer
-    - type: Sprite
-      layers:
-        - state: green
-        - state: boxer
+  - type: SpawnPoint
+    job_id: Borg
+  - type: Sprite
+    layers:
+    - state: green
+    - sprite: Mobs/Silicon/chassis.rsi
+      state: robot
+    - sprite: Mobs/Silicon/chassis.rsi
+      state: robot_e
 
 # Command
 
@@ -322,12 +352,12 @@
   parent: SpawnPointJobBase
   name: atmospherics
   components:
-    - type: SpawnPoint
-      job_id: AtmosphericTechnician
-    - type: Sprite
-      layers:
-        - state: green
-        - state: atmospherics
+  - type: SpawnPoint
+    job_id: AtmosphericTechnician
+  - type: Sprite
+    layers:
+      - state: green
+      - state: atmospherics
 
 # Medical
 
@@ -354,7 +384,7 @@
     layers:
       - state: green
       - state: doctor
-      
+
 - type: entity
   id: SpawnPointParamedic
   parent: SpawnPointJobBase
@@ -480,6 +510,18 @@
       - state: ertleader
 
 - type: entity
+  id: SpawnPointERTChaplain
+  parent: SpawnPointJobBase
+  name: ERTchaplain
+  components:
+  - type: SpawnPoint
+    job_id: ERTChaplain
+  - type: Sprite
+    layers:
+      - state: green
+      - state: chaplain
+
+- type: entity
   id: SpawnPointERTEngineer
   parent: SpawnPointJobBase
   name: ERTengineer
@@ -552,15 +594,3 @@
     layers:
       - state: green
       - state: psychologist
-
-- type: entity
-  id: SpawnPointZookeeper
-  parent: SpawnPointJobBase
-  name: zookeeper
-  components:
-  - type: SpawnPoint
-    job_id: Zookeeper
-  - type: Sprite
-    layers:
-      - state: green
-      - state: zookeeper

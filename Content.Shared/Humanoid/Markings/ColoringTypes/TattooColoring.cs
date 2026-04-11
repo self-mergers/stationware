@@ -1,17 +1,17 @@
-namespace Content.Shared.Humanoid.Markings;
+namespace Content.Shared.Humanoid.Markings.ColoringTypes;
 
 /// <summary>
 ///     Colors layer in skin color but much darker.
 /// </summary>
-public sealed class TattooColoring : LayerColoringType
+public sealed partial class TattooColoring : LayerColoringType
 {
-    public override Color? GetCleanColor(Color? skin, Color? eyes, MarkingSet markingSet)
+    public override Color? GetCleanColor(Color? skin, Color? eye, List<Marking> otherMarkings)
     {
         if (skin == null)
         {
             return null;
         }
-        
+
         var newColor = Color.ToHsv(skin.Value);
         newColor.Z = .40f;
 

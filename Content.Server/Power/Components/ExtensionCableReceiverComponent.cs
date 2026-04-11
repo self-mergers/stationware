@@ -4,10 +4,10 @@ namespace Content.Server.Power.Components
 {
     [RegisterComponent]
     [Access(typeof(ExtensionCableSystem))]
-    public sealed class ExtensionCableReceiverComponent : Component
+    public sealed partial class ExtensionCableReceiverComponent : Component
     {
         [ViewVariables]
-        public ExtensionCableProviderComponent? Provider { get; set; }
+        public Entity<ExtensionCableProviderComponent>? Provider { get; set; }
 
         [ViewVariables]
         public bool Connectable = false;

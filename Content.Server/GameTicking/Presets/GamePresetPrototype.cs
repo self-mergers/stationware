@@ -1,37 +1,44 @@
-
+using Content.Server.Maps;
 using Robust.Shared.Prototypes;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype.List;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Server.GameTicking.Presets
 {
     /// <summary>
     ///     A round-start setup preset, such as which antagonists to spawn.
     /// </summary>
-    [Prototype("gamePreset")]
-    public sealed class GamePresetPrototype : IPrototype
+    [Prototype]
+    public sealed partial class GamePresetPrototype : IPrototype
     {
         [IdDataField]
-        public string ID { get; } = default!;
+        public string ID { get; private set; } = default!;
 
         [DataField("alias")]
-        public readonly string[] Alias = Array.Empty<string>();
+        public string[] Alias = Array.Empty<string>();
 
         [DataField("name")]
-        public readonly string ModeTitle = "????";
+        public string ModeTitle = "????";
 
         [DataField("description")]
-        public readonly string Description = string.Empty;
+        public string Description = string.Empty;
 
         [DataField("showInVote")]
-        public readonly bool ShowInVote;
+        public bool ShowInVote;
 
         [DataField("minPlayers")]
-        public readonly int? MinPlayers;
+        public int? MinPlayers;
 
         [DataField("maxPlayers")]
-        public readonly int? MaxPlayers;
+        public int? MaxPlayers;
 
-        [DataField("rules", customTypeSerializer: typeof(PrototypeIdListSerializer<EntityPrototype>))]
-        public IReadOnlyList<string> Rules { get; } = Array.Empty<string>();
+        [DataField]
+        public IReadOnlyList<EntProtoId> Rules { get; private set; } = Array.Empty<EntProtoId>();
+
+        /// <summary>
+        /// If specified, the gamemode will only be run with these maps.
+        /// If none are elligible, the global fallback will be used.
+        /// </summary>
+        [DataField("supportedMaps", customTypeSerializer: typeof(PrototypeIdSerializer<GameMapPoolPrototype>))]
+        public string? MapPool;
     }
 }

@@ -1,88 +1,49 @@
-using Content.Server.Popups;
-using Content.Server.PowerCell;
-using Content.Server.Radio.Components;
-using Content.Shared.Examine;
-using Content.Shared.Interaction;
-using Content.Shared.PowerCell.Components;
+using Content.Shared.Radio.EntitySystems;
+using Content.Shared.Radio.Components;
 
 namespace Content.Server.Radio.EntitySystems;
 
-public sealed class JammerSystem : EntitySystem
+public sealed class JammerSystem : SharedJammerSystem
 {
-    [Dependency] private readonly PowerCellSystem _powerCell = default!;
-    [Dependency] private readonly PopupSystem _popup = default!;
     [Dependency] private readonly SharedTransformSystem _transform = default!;
 
     public override void Initialize()
     {
         base.Initialize();
 
-        SubscribeLocalEvent<RadioJammerComponent, ActivateInWorldEvent>(OnActivate);
-        SubscribeLocalEvent<ActiveRadioJammerComponent, PowerCellChangedEvent>(OnPowerCellChanged);
-        SubscribeLocalEvent<RadioJammerComponent, ExaminedEvent>(OnExamine);
         SubscribeLocalEvent<RadioSendAttemptEvent>(OnRadioSendAttempt);
-    }
-
-    public override void Update(float frameTime)
-    {
-        var query = EntityQueryEnumerator<ActiveRadioJammerComponent, RadioJammerComponent>();
-        while (query.MoveNext(out var uid, out var _, out var jam))
-        {
-            if (_powerCell.TryGetBatteryFromSlot(uid, out var battery) &&
-                !battery.TryUseCharge(jam.Wattage * frameTime))
-            {
-                RemComp<ActiveRadioJammerComponent>(uid);
-            }
-        }
-    }
-
-    private void OnActivate(EntityUid uid, RadioJammerComponent comp, ActivateInWorldEvent args)
-    {
-        var activated = !HasComp<ActiveRadioJammerComponent>(uid) && 
-            _powerCell.TryGetBatteryFromSlot(uid, out var battery) &&
-            battery.CurrentCharge > comp.Wattage;
-        if (activated)
-        {
-            EnsureComp<ActiveRadioJammerComponent>(uid);
-        }
-        else
-        {
-            RemComp<ActiveRadioJammerComponent>(uid);
-        }
-        var state = Loc.GetString(activated ? "radio-jammer-component-on-state" : "radio-jammer-component-off-state");
-        var message = Loc.GetString("radio-jammer-component-on-use", ("state", state));
-        _popup.PopupEntity(message, args.User, args.User);
-        args.Handled = true;
-    }
-
-    private void OnPowerCellChanged(EntityUid uid, ActiveRadioJammerComponent comp, PowerCellChangedEvent args)
-    {
-        if (args.Ejected)
-            RemComp<ActiveRadioJammerComponent>(uid);
-    }
-
-    private void OnExamine(EntityUid uid, RadioJammerComponent comp, ExaminedEvent args)
-    {
-        if (args.IsInDetailsRange)
-        {
-            var msg = HasComp<ActiveRadioJammerComponent>(uid)
-                ? Loc.GetString("radio-jammer-component-examine-on-state")
-                : Loc.GetString("radio-jammer-component-examine-off-state");
-            args.PushMarkup(msg);
-        }
+        SubscribeLocalEvent<RadioReceiveAttemptEvent>(OnRadioReceiveAttempt);
     }
 
     private void OnRadioSendAttempt(ref RadioSendAttemptEvent args)
     {
-        var source = Transform(args.RadioSource).Coordinates;
+        if (ShouldCancel(args.RadioSource, args.Channel.Frequency))
+            args.Cancelled = true;
+    }
+
+    private void OnRadioReceiveAttempt(ref RadioReceiveAttemptEvent args)
+    {
+        if (ShouldCancel(args.RadioReceiver, args.Channel.Frequency))
+            args.Cancelled = true;
+    }
+
+    private bool ShouldCancel(EntityUid sourceUid, int frequency)
+    {
+        var source = Transform(sourceUid).Coordinates;
         var query = EntityQueryEnumerator<ActiveRadioJammerComponent, RadioJammerComponent, TransformComponent>();
-        while (query.MoveNext(out _, out _, out var jam, out var transform))
+
+        while (query.MoveNext(out var uid, out _, out var jam, out var transform))
         {
-            if (source.InRange(EntityManager, _transform, transform.Coordinates, jam.Range))
+            // Check if this jammer excludes the frequency
+            if (jam.FrequenciesExcluded.Contains(frequency))
+                continue;
+
+            if (_transform.InRange(source, transform.Coordinates, GetCurrentRange((uid, jam))))
             {
-                args.Cancelled = true;
-                return;
+                return true;
             }
         }
+
+        return false;
     }
 }

@@ -12,7 +12,7 @@ import os
 import psycopg2
 from uuid import UUID
 
-LATEST_DB_MIGRATION = "20220816163319_Traits"
+LATEST_DB_MIGRATION = "20260120200503_BanRefactor"
 
 def main():
     parser = argparse.ArgumentParser()
@@ -38,10 +38,11 @@ def main():
     clear_play_time(cur, user_id)
     clear_player(cur, user_id)
     clear_preference(cur, user_id)
-    clear_server_ban(cur, user_id)
-    clear_server_role_ban(cur, user_id)
+    clear_ban(cur, user_id)
+    clear_server_ban_exemption(cur, user_id)
     clear_uploaded_resource_log(cur, user_id)
     clear_whitelist(cur, user_id)
+    clear_blacklist(cur, user_id)
 
     print("Committing...")
     conn.commit()
@@ -142,23 +143,23 @@ WHERE
 """, (user_id,))
 
 
-def clear_server_ban(cur: "psycopg2.cursor", user_id: str):
-    print("Clearing server_ban...")
+def clear_ban(cur: "psycopg2.cursor", user_id: str):
+    print("Clearing ban...")
 
     cur.execute("""
 DELETE FROM
-    server_ban
+    ban
 WHERE
-    user_id = %s
+    ban_id IN (SELECT bp.ban_id FROM ban_player bp WHERE bp.user_id = %s)
 """, (user_id,))
 
 
-def clear_server_role_ban(cur: "psycopg2.cursor", user_id: str):
-    print("Clearing server_role_ban...")
+def clear_server_ban_exemption(cur: "psycopg2.cursor", user_id: str):
+    print("Clearing server_ban_exemption...")
 
     cur.execute("""
 DELETE FROM
-    server_role_ban
+    server_ban_exemption
 WHERE
     user_id = %s
 """, (user_id,))
@@ -181,6 +182,16 @@ def clear_whitelist(cur: "psycopg2.cursor", user_id: str):
     cur.execute("""
 DELETE FROM
     whitelist
+WHERE
+    user_id = %s
+""", (user_id,))
+
+def clear_blacklist(cur: "psycopg2.cursor", user_id: str):
+    print("Clearing blacklist...")
+
+    cur.execute("""
+DELETE FROM
+    blacklist
 WHERE
     user_id = %s
 """, (user_id,))
